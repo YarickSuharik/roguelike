@@ -8,7 +8,7 @@ namespace rl {
         std::cout << "[BaseController] Constructor\n";
     }
 
-    BaseController::~BaseController() {
+    BaseController::~BaseController() noexcept {
         std::cout << "[BaseController] Destructor\n";
     }
 
@@ -36,6 +36,10 @@ namespace rl {
         }
 
         return "BaseController on " + character->getActorName();
+    }
+
+    std::string BaseController::getTypeName() const {
+        return "BaseController";
     }
 
     std::weak_ptr<Character> BaseController::getPossessedCharacter() const {
