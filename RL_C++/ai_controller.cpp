@@ -1,28 +1,18 @@
 ﻿#include "ai_controller.hpp"
 #include "character.hpp"
-#include <algorithm>
-#include <array>
+#include "random_walk_behavior.hpp"
 #include <iostream>
-#include <random>
+#include <stdexcept>
+#include <utility>
 
 namespace rl {
 
-    namespace {
-        const int DIRECTION_COUNT = 8;
-        const int DIRECTION_DX[DIRECTION_COUNT] = { -1, 0, 1, -1, 1, -1, 0, 1 };
-        const int DIRECTION_DY[DIRECTION_COUNT] = { -1, -1, -1, 0, 0, 1, 1, 1 };
-
-        std::mt19937& randomGenerator() {
-            static std::mt19937 generator(std::random_device{}());
-            return generator;
-        }
-    }
-
-    AIController::AIController() : BaseController() {
+    AIController::AIController()
+        : BaseController(), m_behavior(std::make_unique<RandomWalkBehavior>()) {
         std::cout << "[AIController] Constructor\n";
     }
 
-    AIController::~AIController() {
+    AIController::~AIController() noexcept {
         std::cout << "[AIController] Destructor\n";
     }
 
@@ -31,26 +21,39 @@ namespace rl {
 
         if (!character) return;
 
-        std::array<int, DIRECTION_COUNT> directions;
-        for (int i = 0; i < DIRECTION_COUNT; ++i) {
-            directions[i] = i;
-        }
+        if (!m_behavior) return;
 
-        std::shuffle(directions.begin(), directions.end(), randomGenerator());
-
-        for (int direction : directions) {
-            if (character->moveRelative(DIRECTION_DX[direction], DIRECTION_DY[direction])) {
-                return;
-            }
-        }
+        m_behavior->makeStep(*character);
     }
 
     std::unique_ptr<BaseController> AIController::clone() const {
-        return std::make_unique<AIController>();
+        auto copy = std::make_unique<AIController>();
+
+        if (m_behavior) {
+            copy->m_behavior = m_behavior->clone();
+        }
+
+        return copy;
     }
 
     std::string AIController::describe() const {
-        return "AIController -> random adjacent step";
+        return "AIController -> " + getBehaviorName();
+    }
+
+    std::string AIController::getTypeName() const {
+        return "AIController";
+    }
+
+    void AIController::setMoveBehavior(std::unique_ptr<IMoveBehavior> behavior) {
+        if (!behavior) {
+            throw std::invalid_argument("move behavior is null");
+        }
+
+        m_behavior = std::move(behavior);
+    }
+
+    std::string AIController::getBehaviorName() const {
+        return m_behavior ? m_behavior->getName() : std::string("none");
     }
 
 }
