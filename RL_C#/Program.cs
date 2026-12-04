@@ -150,8 +150,14 @@ public static class Program
         Console.WriteLine($"keeper loot after sharing: {keeper.GetLoot()}");
         Console.WriteLine($"giver loot: {giver.GetLoot()}");
 
-        collector.TakeLootFrom(collector);
-        Console.WriteLine($"collector loot after self handover: {collector.GetLoot()}");
+        try
+        {
+            collector.TakeLootFrom(collector);
+        }
+        catch (LootTransferException error)
+        {
+            Console.WriteLine($"self handover rejected: {error.Message}");
+        }
 
         PauseIfInteractive();
     }
