@@ -17,12 +17,12 @@ public static class Program
             // при перенаправленном выводе кодировку консоли задать нельзя
         }
 
-        DemoInheritance();
-        DemoOverrides();
-        DemoCopyAndClone();
-        DemoStringsAndThis();
-        DemoStaticAndEquals();
-        DemoControllerArray();
+        DemoMultipleInheritance();
+        DemoBinding();
+        DemoBehaviorConfiguration();
+        DemoTypeCheck();
+        DemoExceptions();
+        DemoComparable();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -70,125 +70,208 @@ public static class Program
         Console.ReadKey(intercept: true);
     }
 
-    private static void DemoInheritance()
+    private static void DemoMultipleInheritance()
     {
         ClearScreen();
-        Console.WriteLine("=== constructors: the base constructor runs first ===");
+        Console.WriteLine("=== multiple inheritance: BaseController + IConfigurable ===");
 
-        var skeleton = new Skeleton("Bone", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        Console.WriteLine($"[demo] {skeleton.Name} got inventory number {skeleton.InventoryNumber}");
+        var controller = new AIController();
+        BaseController baseController = controller;
+        IConfigurable configurable = controller;
+
+        Console.WriteLine($"as BaseController: {baseController.Describe()}");
+        Console.WriteLine($"as IConfigurable: {configurable.BehaviorName}");
+
+        BehaviorConfig.ApplyBehavior(configurable, BehaviorConfig.ChasePlayer);
+        Console.WriteLine($"after ApplyBehavior through interface: {baseController.Describe()}");
 
         PauseIfInteractive();
     }
 
-    private static void DemoOverrides()
+    private static void DemoBinding()
     {
         ClearScreen();
-        Console.WriteLine("=== Describe() through a base reference ===");
+        Console.WriteLine("=== early and late binding ===");
 
-        var hero = new PlayerCharacter("DemoHero", new Position(1, 1), null, '@');
-        hero.OnSpawned();
+        var controller = new AIController();
+        BaseController baseController = controller;
 
-        var skeleton = new Skeleton("DemoSkeleton", new Position(2, 2), null, 'S');
-        skeleton.OnSpawned();
-
-        BaseController playerController = hero.Controller!;
-        BaseController skeletonController = skeleton.Controller!;
-
-        Console.WriteLine($"player: {playerController.Describe()}");
-        Console.WriteLine($"skeleton: {skeletonController.Describe()}");
+        Console.WriteLine($"non-virtual through base: {baseController.GetTypeName()}");
+        Console.WriteLine($"non-virtual through object: {controller.GetTypeName()}");
+        Console.WriteLine($"virtual through base: {baseController.Describe()}");
+        Console.WriteLine($"virtual through object: {controller.Describe()}");
 
         PauseIfInteractive();
     }
 
-    private static void DemoCopyAndClone()
+    private static void DemoBehaviorConfiguration()
     {
         ClearScreen();
-        Console.WriteLine("=== shallow copy: MemberwiseClone shares the loot list ===");
+        Console.WriteLine("=== behavior configuration ===");
 
-        var original = new Skeleton("Original", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        var shallow = (Skeleton)original.ShallowCopy();
-        shallow.AddLoot("bone");
+        var world = new World();
+        string? mapPath = ResolveMapPath();
 
-        Console.WriteLine($"original loot: {original.GetLoot()}");
-        Console.WriteLine($"shallow loot: {shallow.GetLoot()}");
-
-        Console.WriteLine("\n=== deep clone: own loot list and own controller ===");
-
-        var source = new Skeleton("Source", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        var clone = (Skeleton)source.Clone();
-        clone.AddLoot("bone");
-
-        Console.WriteLine($"source loot: {source.GetLoot()}");
-        Console.WriteLine($"clone loot: {clone.GetLoot()}");
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoStringsAndThis()
-    {
-        ClearScreen();
-        Console.WriteLine("=== loot as strings ===");
-
-        Skeleton collector = new Skeleton("Collector", new Position(0, 0), null, 'S')
-            .AddLoot("gold")
-            .AddLoot("bone");
-
-        Console.WriteLine($"loot: {collector.GetLoot()}");
-        Console.WriteLine($"find bon: {collector.HasLoot("bon")}");
-        Console.WriteLine($"find sword: {collector.HasLoot("sword")}");
-        Console.WriteLine($"first item: {collector.GetFirstLoot()}");
-        Console.WriteLine($"equals \"gold bone\": {collector.LootEquals("gold bone")}");
-        Console.WriteLine($"equals \"gold\": {collector.LootEquals("gold")}");
-
-        Console.WriteLine("\n=== this ===");
-
-        var giver = new Skeleton("Giver", new Position(0, 0), null, 'S', new List<string> { "gem" });
-        var keeper = new Skeleton("Keeper", new Position(0, 0), null, 'S', new List<string> { "coin" });
-
-        giver.ShareLootWith(keeper);
-        Console.WriteLine($"keeper loot after sharing: {keeper.GetLoot()}");
-        Console.WriteLine($"giver loot: {giver.GetLoot()}");
-
-        collector.TakeLootFrom(collector);
-        Console.WriteLine($"collector loot after self handover: {collector.GetLoot()}");
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoStaticAndEquals()
-    {
-        ClearScreen();
-        Console.WriteLine("=== static members and content equality ===");
-        Console.WriteLine($"created before: {Skeleton.GetCreatedCount()}");
-
-        var first = new Skeleton("First", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        var second = new Skeleton("Second", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        var third = new Skeleton("Third", new Position(0, 0), null, 'S', new List<string> { "bone" });
-
-        Console.WriteLine($"inventory numbers: {first.InventoryNumber}, {second.InventoryNumber}, {third.InventoryNumber}");
-        Console.WriteLine($"created now: {Skeleton.GetCreatedCount()}");
-        Console.WriteLine($"same loot equals: {first.Equals(second)}");
-        Console.WriteLine($"same loot hashes equal: {first.GetHashCode() == second.GetHashCode()}");
-        Console.WriteLine($"different loot equals: {first.Equals(third)}");
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoControllerArray()
-    {
-        ClearScreen();
-        Console.WriteLine("=== array of base controllers ===");
-
-        BaseController[] controllers = { new PlayerController(), new AIController() };
-
-        foreach (BaseController controller in controllers)
+        if (mapPath is not null)
         {
-            Console.WriteLine(controller.Describe());
+            using var source = new MapSource(mapPath);
+            world.InitializeMap(source.ReadAllLines());
         }
 
-        BaseController clone = controllers[1].Clone();
-        Console.WriteLine($"clone: {clone.Describe()}");
+        PlayerCharacter hero = world.SpawnActor(w => new PlayerCharacter("DemoHero", new Position(5, 4), w, '@'));
+        Skeleton skeleton = world.SpawnActor(w => new Skeleton("DemoSkeleton", new Position(14, 4), w, 'S'));
+
+        world.SetPlayerCharacter(hero);
+
+        BaseController? controller = skeleton.Controller;
+        IConfigurable? configurable = controller as IConfigurable;
+
+        if (controller is null || configurable is null)
+        {
+            Console.WriteLine("controller is not configurable");
+            return;
+        }
+
+        Position start = skeleton.Location;
+        Console.WriteLine($"start behavior: {configurable.BehaviorName}");
+
+        controller.Update();
+        controller.Update();
+        controller.Update();
+
+        Console.WriteLine($"after random steps: {skeleton.Location}, started at {start}");
+
+        BehaviorConfig.ApplyBehavior(configurable, BehaviorConfig.ChasePlayer);
+        Console.WriteLine($"configured behavior: {configurable.BehaviorName}");
+
+        for (int step = 0; step < 5; step++)
+        {
+            controller.Update();
+        }
+
+        Console.WriteLine($"after chasing steps: {skeleton.Location}, hero at {hero.Location}");
+
+        world.DestroyActor(hero);
+        world.DestroyActor(skeleton);
+
+        PauseIfInteractive();
+    }
+
+    private static void DemoTypeCheck()
+    {
+        ClearScreen();
+        Console.WriteLine("=== type check: is and as ===");
+
+        BaseController playerController = new PlayerController();
+        BaseController enemyController = new AIController();
+
+        Console.WriteLine($"player controller is IConfigurable: {playerController is IConfigurable}");
+        Console.WriteLine($"enemy controller is IConfigurable: {enemyController is IConfigurable}");
+
+        if (enemyController as IConfigurable is { } enemyConfigurable)
+        {
+            BehaviorConfig.ApplyBehavior(enemyConfigurable, BehaviorConfig.ChasePlayer);
+            Console.WriteLine($"enemy behavior after cast: {enemyConfigurable.BehaviorName}");
+        }
+
+        if (playerController as IConfigurable is null)
+        {
+            Console.WriteLine("player controller is not configurable: keyboard input is its only behavior");
+        }
+
+        PauseIfInteractive();
+    }
+
+    private static void DemoExceptions()
+    {
+        ClearScreen();
+        Console.WriteLine("=== exceptions and finally ===");
+
+        var skeleton = new Skeleton("Bone", new Position(0, 0), null, 'S', new List<string> { "gold" });
+        var empty = new Skeleton("Empty", new Position(0, 0), null, 'S');
+        var giver = new Skeleton("Giver", new Position(0, 0), null, 'S', new List<string> { "gem" });
+
+        try
+        {
+            skeleton.SetAvailableSteps(-2);
+        }
+        catch (InvalidStepCountException error)
+        {
+            Console.WriteLine($"caught InvalidStepCountException: {error.Message}");
+        }
+        finally
+        {
+            Console.WriteLine("finally: step count check finished");
+        }
+
+        try
+        {
+            skeleton.TakeLootFrom(empty);
+        }
+        catch (LootTransferException error)
+        {
+            Console.WriteLine($"caught LootTransferException: {error.Message}");
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine($"caught Exception: {error.Message}");
+        }
+        finally
+        {
+            Console.WriteLine("finally: loot transfer attempt finished");
+        }
+
+        try
+        {
+            skeleton.TakeLootFrom(skeleton);
+        }
+        catch (LootTransferException error)
+        {
+            Console.WriteLine($"self transfer rejected: {error.Message}");
+        }
+
+        try
+        {
+            BehaviorConfig.ApplyBehavior(new AIController(), "teleport");
+        }
+        catch (ArgumentException error)
+        {
+            Console.WriteLine($"caught ArgumentException: {error.Message}");
+        }
+
+        skeleton.SetAvailableSteps(2);
+        skeleton.TakeLootFrom(giver);
+
+        try
+        {
+            Console.WriteLine($"successful steps after catch: {skeleton.AvailableSteps}");
+            Console.WriteLine($"successful loot after catch: {skeleton.GetLoot()}");
+        }
+        finally
+        {
+            Console.WriteLine("finally: successful action finished");
+        }
+
+        PauseIfInteractive();
+    }
+
+    private static void DemoComparable()
+    {
+        ClearScreen();
+        Console.WriteLine("=== standard interface IComparable ===");
+
+        var skeletons = new List<Skeleton>
+        {
+            new Skeleton("Bone", new Position(0, 0), null, 'S', new List<string> { "bone" }),
+            new Skeleton("Goldie", new Position(0, 0), null, 'S', new List<string> { "gold" }),
+            new Skeleton("Coin", new Position(0, 0), null, 'S', new List<string> { "coin" })
+        };
+
+        Console.WriteLine("before sorting: " + string.Join(", ", skeletons.Select(skeleton => skeleton.GetLoot())));
+
+        skeletons.Sort();
+
+        Console.WriteLine("after sorting: " + string.Join(", ", skeletons.Select(skeleton => skeleton.GetLoot())));
 
         PauseIfInteractive();
     }

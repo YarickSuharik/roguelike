@@ -2,7 +2,7 @@ using LootList = System.Collections.Generic.List<string>;
 
 namespace RL;
 
-public class Skeleton : Character
+public class Skeleton : Character, IComparable<Skeleton>
 {
     private static int createdCount;
 
@@ -36,9 +36,24 @@ public class Skeleton : Character
 
     public void TakeLootFrom(Skeleton source)
     {
-        if (ReferenceEquals(this, source)) return;
+        if (ReferenceEquals(this, source))
+        {
+            throw new LootTransferException($"cannot take loot from itself: {Name}");
+        }
+
+        if (source.GetLoot().Length == 0)
+        {
+            throw new LootTransferException($"nothing to take from {source.Name}");
+        }
 
         AddLoot(source.GetLoot());
+    }
+
+    public int CompareTo(Skeleton? other)
+    {
+        if (other is null) return 1;
+
+        return string.Compare(GetLoot(), other.GetLoot(), StringComparison.Ordinal);
     }
 
     public void ShareLootWith(Skeleton other) => other.TakeLootFrom(this);
