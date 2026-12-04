@@ -1,4 +1,5 @@
 ﻿#include "character.hpp"
+#include "invalid_step_count_error.hpp"
 #include "base_controller.hpp"
 #include "world.hpp"
 #include <iostream>
@@ -50,7 +51,7 @@ namespace rl {
         return *this;
     }
 
-    Character::~Character() {
+    Character::~Character() noexcept {
         std::cout << "[Character] Destructor: " << getActorName() << "\n";
     }
 
@@ -68,7 +69,11 @@ namespace rl {
     }
 
     void Character::setAvailableSteps(int steps) {
-        m_availableSteps = steps > 0 ? steps : 0;
+        if (steps < 0) {
+            throw InvalidStepCountError("available steps cannot be negative: " + std::to_string(steps));
+        }
+
+        m_availableSteps = steps;
     }
 
     int Character::getAvailableSteps() const {

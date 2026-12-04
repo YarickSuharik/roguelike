@@ -1,5 +1,6 @@
 ﻿#include "skeleton.hpp"
 #include "ai_controller.hpp"
+#include "loot_transfer_error.hpp"
 #include <iostream>
 #include <memory>
 #include <utility>
@@ -55,7 +56,7 @@ namespace rl {
         return *this;
     }
 
-    Skeleton::~Skeleton() {
+    Skeleton::~Skeleton() noexcept {
         std::cout << "[Skeleton] Destructor: " << getActorName() << "\n";
     }
 
@@ -115,7 +116,11 @@ namespace rl {
 
     void Skeleton::takeLootFrom(const Skeleton& source) {
         if (this == &source) {
-            return;
+            throw LootTransferError("cannot take loot from itself: " + getActorName());
+        }
+
+        if (source.getLoot().empty()) {
+            throw LootTransferError("nothing to take from " + source.getActorName());
         }
 
         addLoot(source.getLoot());
