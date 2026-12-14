@@ -10,6 +10,7 @@
 #include "player_character.hpp"
 #include "base_controller.hpp"
 #include "skeleton.hpp"
+#include "ai_controller.hpp"
 #include "camera.hpp"
 #include "position.hpp"
 
@@ -71,6 +72,17 @@ namespace {
         std::cout << "first <=> second: " << (order < 0 ? "less" : (order > 0 ? "greater" : "equal")) << "\n";
     }
 
+    void demoOutputOperators() {
+        std::cout << "\n=== output operators ===\n";
+
+        rl::Skeleton skeleton("Printed", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
+        std::cout << skeleton << "\n";
+
+        std::unique_ptr<rl::BaseController> controller = std::make_unique<rl::AIController>();
+        rl::BaseController& base = *controller;
+        std::cout << base << "\n";
+    }
+
 }
 int main(int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
@@ -96,6 +108,10 @@ int main(int argc, char* argv[]) {
     system("cls");
     demoOperators();
     pauseBetweenDemos("see output operators");
+
+    system("cls");
+    demoOutputOperators();
+    pauseBetweenDemos("see template function");
 
     if (g_demoOnly) {
         return 0;

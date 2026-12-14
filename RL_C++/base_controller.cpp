@@ -1,6 +1,7 @@
 ﻿#include "base_controller.hpp"
 #include "character.hpp"
 #include <iostream>
+#include <ostream>
 
 namespace rl {
 
@@ -44,6 +45,11 @@ namespace rl {
 
     std::weak_ptr<Character> BaseController::getPossessedCharacter() const {
         return m_possessedCharacter;
+    }
+
+    std::ostream& operator<<(std::ostream& out, const BaseController& controller) {
+        out << controller.describe();
+        return out;
     }
 
 }

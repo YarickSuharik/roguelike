@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "character.hpp"
 #include <compare>
+#include <iosfwd>
 #include <memory>
 #include <string>
 
@@ -40,6 +41,10 @@ namespace rl {
         std::strong_ordering operator<=>(const Skeleton& other) const;
 
         virtual std::unique_ptr<Character> clone() const override;
+
+        friend std::ostream& operator<<(std::ostream& out, const Skeleton& skeleton);
     };
+
+    std::ostream& operator<<(std::ostream& out, const Skeleton& skeleton);
 
 }

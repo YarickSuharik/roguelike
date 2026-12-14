@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <iosfwd>
 #include <memory>
 #include <string>
 
@@ -26,5 +27,7 @@ namespace rl {
 
         std::weak_ptr<Character> getPossessedCharacter() const;
     };
+
+    std::ostream& operator<<(std::ostream& out, const BaseController& controller);
 
 }
