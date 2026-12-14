@@ -21,6 +21,7 @@ public static class Program
         DemoOperators();
         DemoInternalAccess();
         DemoTemplateFunction();
+        DemoControllerList();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -138,6 +139,27 @@ public static class Program
 
         Console.WriteLine($"sum of ints: {NumericUtils.SumValues(integers)}");
         Console.WriteLine($"sum of doubles: {NumericUtils.SumValues(doubles)}");
+
+        PauseIfInteractive();
+    }
+    private static void DemoControllerList()
+    {
+        ClearScreen();
+        Console.WriteLine("=== generic class BehaviorList<T> ===");
+
+        var randomBehaviors = new BehaviorList<RandomWalkBehavior>();
+        randomBehaviors.Add(new RandomWalkBehavior());
+        randomBehaviors.Add(new RandomWalkBehavior());
+
+        var chaseBehaviors = new BehaviorList<ChasePlayerBehavior>();
+        chaseBehaviors.Add(new ChasePlayerBehavior());
+
+        Console.WriteLine($"random behaviors: {randomBehaviors.Count}");
+        Console.WriteLine($"chase behaviors: {chaseBehaviors.Count}");
+        Console.WriteLine($"first random: {randomBehaviors.NameAt(0)}");
+        Console.WriteLine($"first chase: {chaseBehaviors.NameAt(0)}");
+        Console.WriteLine($"RandomWalkBehavior in random list: {randomBehaviors.CountOf<RandomWalkBehavior>()}");
+        Console.WriteLine($"ChasePlayerBehavior in random list: {randomBehaviors.CountOf<ChasePlayerBehavior>()}");
 
         PauseIfInteractive();
     }
