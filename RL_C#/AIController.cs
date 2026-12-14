@@ -1,16 +1,12 @@
 namespace RL;
 
-public class AIController : BaseController
+public class AIController : BaseController, IConfigurable
 {
-    private static readonly (int Dx, int Dy)[] Directions =
-    {
-        (-1, -1), (0, -1), (1, -1),
-        (-1, 0), (1, 0),
-        (-1, 1), (0, 1), (1, 1)
-    };
+    private IMoveBehavior behavior;
 
     public AIController()
     {
+        behavior = new RandomWalkBehavior();
         Console.WriteLine("[AIController] Constructor");
     }
 
@@ -19,23 +15,29 @@ public class AIController : BaseController
         Console.WriteLine("[AIController] Finalizer");
     }
 
+    public string BehaviorName => behavior.Name;
+
     public override void MakeStep()
     {
         Character? character = PossessedCharacter;
 
         if (character is null) return;
 
-        int[] order = Enumerable.Range(0, Directions.Length).OrderBy(_ => Random.Shared.Next()).ToArray();
-
-        foreach (int index in order)
-        {
-            (int dx, int dy) = Directions[index];
-
-            if (character.MoveRelative(dx, dy)) return;
-        }
+        behavior.MakeStep(character);
     }
 
-    public override BaseController Clone() => new AIController();
+    public override BaseController Clone()
+    {
+        var copy = new AIController();
+        copy.behavior = behavior.Clone();
+        return copy;
+    }
 
-    public override string Describe() => "AIController -> random adjacent step";
+    public override string Describe() => $"AIController -> {BehaviorName}";
+
+    // скрывает не виртуальный BaseController.GetTypeName()
+    public new string GetTypeName() => "AIController";
+
+    public void SetMoveBehavior(IMoveBehavior moveBehavior) =>
+        behavior = moveBehavior ?? throw new ArgumentNullException(nameof(moveBehavior));
 }

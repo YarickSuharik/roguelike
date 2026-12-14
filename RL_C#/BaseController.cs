@@ -31,6 +31,9 @@ public abstract class BaseController
         }
     }
 
+    // не виртуальный: вызывается по статическому типу, наследник его только скрывает словом new
+    public string GetTypeName() => "BaseController";
+
     public abstract void MakeStep();
 
     public abstract BaseController Clone();

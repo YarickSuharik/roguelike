@@ -22,6 +22,8 @@ public class Actor
         Console.WriteLine($"[Actor] Finalizer: {Name} collected.");
     }
 
+    public World? GetWorldContext() => WorldContext;
+
     public virtual void OnSpawned() { }
 
     public virtual bool OnCollisionEvent() => true;

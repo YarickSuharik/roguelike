@@ -19,7 +19,15 @@ public class Character : Actor
         controller?.Possess(this);
     }
 
-    public void SetAvailableSteps(int steps) => AvailableSteps = steps > 0 ? steps : 0;
+    public void SetAvailableSteps(int steps)
+    {
+        if (steps < 0)
+        {
+            throw new InvalidStepCountException($"available steps cannot be negative: {steps}");
+        }
+
+        AvailableSteps = steps;
+    }
 
     public bool MoveRelative(int dx, int dy)
     {
