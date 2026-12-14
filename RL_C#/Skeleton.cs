@@ -20,6 +20,9 @@ public class Skeleton : Character, IComparable<Skeleton>
 
     public int InventoryNumber { get; }
 
+    // доступно только коду той же сборки, как аналог дружественного доступа
+    internal string LootSnapshot => string.Join(' ', loot);
+
     public string GetLoot() => string.Join(' ', loot);
 
     public string GetFirstLoot() => loot.Count > 0 ? loot[0] : string.Empty;
@@ -72,6 +75,15 @@ public class Skeleton : Character, IComparable<Skeleton>
     public override bool Equals(object? obj) => obj is Skeleton other && GetLoot() == other.GetLoot();
 
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(GetLoot());
+
+    public static bool operator ==(Skeleton? left, Skeleton? right)
+    {
+        if (ReferenceEquals(left, right)) return true;
+        if (left is null || right is null) return false;
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(Skeleton? left, Skeleton? right) => !(left == right);
 
     public override void OnSpawned()
     {

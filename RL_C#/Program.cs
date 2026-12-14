@@ -17,12 +17,11 @@ public static class Program
             // при перенаправленном выводе кодировку консоли задать нельзя
         }
 
-        DemoMultipleInheritance();
-        DemoBinding();
-        DemoBehaviorConfiguration();
-        DemoTypeCheck();
-        DemoExceptions();
-        DemoComparable();
+        DemoFindActor();
+        DemoOperators();
+        DemoInternalAccess();
+        DemoTemplateFunction();
+        DemoControllerList();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -70,212 +69,100 @@ public static class Program
         Console.ReadKey(intercept: true);
     }
 
-    private static void DemoMultipleInheritance()
+    private static void DemoFindActor()
     {
         ClearScreen();
-        Console.WriteLine("=== multiple inheritance: BaseController + IConfigurable ===");
-
-        var controller = new AIController();
-        BaseController baseController = controller;
-        IConfigurable configurable = controller;
-
-        Console.WriteLine($"as BaseController: {baseController.Describe()}");
-        Console.WriteLine($"as IConfigurable: {configurable.BehaviorName}");
-
-        BehaviorConfig.ApplyBehavior(configurable, BehaviorConfig.ChasePlayer);
-        Console.WriteLine($"after ApplyBehavior through interface: {baseController.Describe()}");
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoBinding()
-    {
-        ClearScreen();
-        Console.WriteLine("=== early and late binding ===");
-
-        var controller = new AIController();
-        BaseController baseController = controller;
-
-        Console.WriteLine($"non-virtual through base: {baseController.GetTypeName()}");
-        Console.WriteLine($"non-virtual through object: {controller.GetTypeName()}");
-        Console.WriteLine($"virtual through base: {baseController.Describe()}");
-        Console.WriteLine($"virtual through object: {controller.Describe()}");
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoBehaviorConfiguration()
-    {
-        ClearScreen();
-        Console.WriteLine("=== behavior configuration ===");
+        Console.WriteLine("=== overloaded FindActor ===");
 
         var world = new World();
-        string? mapPath = ResolveMapPath();
+        Skeleton skeleton = world.SpawnActor(w => new Skeleton("SearchSkeleton", new Position(18, 4), w, 'S'));
 
-        if (mapPath is not null)
+        Actor? byName = world.FindActor("SearchSkeleton");
+        Actor? byPosition = world.FindActor(new Position(18, 4));
+
+        if (byName is not null)
         {
-            using var source = new MapSource(mapPath);
-            world.InitializeMap(source.ReadAllLines());
+            Console.WriteLine($"found by name: {byName.Name} at {byName.Location}");
         }
 
-        PlayerCharacter hero = world.SpawnActor(w => new PlayerCharacter("DemoHero", new Position(5, 4), w, '@'));
-        Skeleton skeleton = world.SpawnActor(w => new Skeleton("DemoSkeleton", new Position(14, 4), w, 'S'));
-
-        world.SetPlayerCharacter(hero);
-
-        BaseController? controller = skeleton.Controller;
-        IConfigurable? configurable = controller as IConfigurable;
-
-        if (controller is null || configurable is null)
+        if (byPosition is not null)
         {
-            Console.WriteLine("controller is not configurable");
-            return;
+            Console.WriteLine($"found by position: {byPosition.Name} at {byPosition.Location}");
         }
 
-        Position start = skeleton.Location;
-        Console.WriteLine($"start behavior: {configurable.BehaviorName}");
-
-        controller.Update();
-        controller.Update();
-        controller.Update();
-
-        Console.WriteLine($"after random steps: {skeleton.Location}, started at {start}");
-
-        BehaviorConfig.ApplyBehavior(configurable, BehaviorConfig.ChasePlayer);
-        Console.WriteLine($"configured behavior: {configurable.BehaviorName}");
-
-        for (int step = 0; step < 5; step++)
-        {
-            controller.Update();
-        }
-
-        Console.WriteLine($"after chasing steps: {skeleton.Location}, hero at {hero.Location}");
-
-        world.DestroyActor(hero);
         world.DestroyActor(skeleton);
 
         PauseIfInteractive();
     }
 
-    private static void DemoTypeCheck()
+    private static void DemoOperators()
     {
         ClearScreen();
-        Console.WriteLine("=== type check: is and as ===");
+        Console.WriteLine("=== operator overloading ===");
 
-        BaseController playerController = new PlayerController();
-        BaseController enemyController = new AIController();
+        Position a = new Position(2, 3);
+        Position b = new Position(4, 5);
+        Position sum = a + b;
+        Console.WriteLine($"a + b = {sum}");
 
-        Console.WriteLine($"player controller is IConfigurable: {playerController is IConfigurable}");
-        Console.WriteLine($"enemy controller is IConfigurable: {enemyController is IConfigurable}");
+        a += b;
+        Console.WriteLine($"a += b -> {a}");
 
-        if (enemyController as IConfigurable is { } enemyConfigurable)
-        {
-            BehaviorConfig.ApplyBehavior(enemyConfigurable, BehaviorConfig.ChasePlayer);
-            Console.WriteLine($"enemy behavior after cast: {enemyConfigurable.BehaviorName}");
-        }
+        var first = new Skeleton("First", new Position(0, 0), null, 'S', new List<string> { "bone" });
+        var second = new Skeleton("Second", new Position(0, 0), null, 'S', new List<string> { "gold" });
 
-        if (playerController as IConfigurable is null)
-        {
-            Console.WriteLine("player controller is not configurable: keyboard input is its only behavior");
-        }
+        Console.WriteLine($"first == second: {first == second}");
+        Console.WriteLine($"first != second: {first != second}");
+        Console.WriteLine($"Equals: {first.Equals(second)}");
+        Console.WriteLine($"CompareTo < 0: {first.CompareTo(second) < 0}");
 
         PauseIfInteractive();
     }
-
-    private static void DemoExceptions()
+    private static void DemoInternalAccess()
     {
         ClearScreen();
-        Console.WriteLine("=== exceptions and finally ===");
+        Console.WriteLine("=== internal access (analog of friend) ===");
 
-        var skeleton = new Skeleton("Bone", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        var empty = new Skeleton("Empty", new Position(0, 0), null, 'S');
-        var giver = new Skeleton("Giver", new Position(0, 0), null, 'S', new List<string> { "gem" });
-
-        try
-        {
-            skeleton.SetAvailableSteps(-2);
-        }
-        catch (InvalidStepCountException error)
-        {
-            Console.WriteLine($"caught InvalidStepCountException: {error.Message}");
-        }
-        finally
-        {
-            Console.WriteLine("finally: step count check finished");
-        }
-
-        try
-        {
-            skeleton.TakeLootFrom(empty);
-        }
-        catch (LootTransferException error)
-        {
-            Console.WriteLine($"caught LootTransferException: {error.Message}");
-        }
-        catch (Exception error)
-        {
-            Console.WriteLine($"caught Exception: {error.Message}");
-        }
-        finally
-        {
-            Console.WriteLine("finally: loot transfer attempt finished");
-        }
-
-        try
-        {
-            skeleton.TakeLootFrom(skeleton);
-        }
-        catch (LootTransferException error)
-        {
-            Console.WriteLine($"self transfer rejected: {error.Message}");
-        }
-
-        try
-        {
-            BehaviorConfig.ApplyBehavior(new AIController(), "teleport");
-        }
-        catch (ArgumentException error)
-        {
-            Console.WriteLine($"caught ArgumentException: {error.Message}");
-        }
-
-        skeleton.SetAvailableSteps(2);
-        skeleton.TakeLootFrom(giver);
-
-        try
-        {
-            Console.WriteLine($"successful steps after catch: {skeleton.AvailableSteps}");
-            Console.WriteLine($"successful loot after catch: {skeleton.GetLoot()}");
-        }
-        finally
-        {
-            Console.WriteLine("finally: successful action finished");
-        }
+        var skeleton = new Skeleton("Printed", new Position(0, 0), null, 'S', new List<string> { "gold" });
+        Console.WriteLine(SkeletonFormatter.Format(skeleton));
+        Console.WriteLine($"ToString: {skeleton}");
 
         PauseIfInteractive();
     }
-
-    private static void DemoComparable()
+    private static void DemoTemplateFunction()
     {
         ClearScreen();
-        Console.WriteLine("=== standard interface IComparable ===");
+        Console.WriteLine("=== generic method with INumber<T> ===");
 
-        var skeletons = new List<Skeleton>
-        {
-            new Skeleton("Bone", new Position(0, 0), null, 'S', new List<string> { "bone" }),
-            new Skeleton("Goldie", new Position(0, 0), null, 'S', new List<string> { "gold" }),
-            new Skeleton("Coin", new Position(0, 0), null, 'S', new List<string> { "coin" })
-        };
+        var integers = new List<int> { 1, 2, 3 };
+        var doubles = new List<double> { 1.5, 2.5, 3.0 };
 
-        Console.WriteLine("before sorting: " + string.Join(", ", skeletons.Select(skeleton => skeleton.GetLoot())));
-
-        skeletons.Sort();
-
-        Console.WriteLine("after sorting: " + string.Join(", ", skeletons.Select(skeleton => skeleton.GetLoot())));
+        Console.WriteLine($"sum of ints: {NumericUtils.SumValues(integers)}");
+        Console.WriteLine($"sum of doubles: {NumericUtils.SumValues(doubles)}");
 
         PauseIfInteractive();
     }
+    private static void DemoControllerList()
+    {
+        ClearScreen();
+        Console.WriteLine("=== generic class BehaviorList<T> ===");
 
+        var randomBehaviors = new BehaviorList<RandomWalkBehavior>();
+        randomBehaviors.Add(new RandomWalkBehavior());
+        randomBehaviors.Add(new RandomWalkBehavior());
+
+        var chaseBehaviors = new BehaviorList<ChasePlayerBehavior>();
+        chaseBehaviors.Add(new ChasePlayerBehavior());
+
+        Console.WriteLine($"random behaviors: {randomBehaviors.Count}");
+        Console.WriteLine($"chase behaviors: {chaseBehaviors.Count}");
+        Console.WriteLine($"first random: {randomBehaviors.NameAt(0)}");
+        Console.WriteLine($"first chase: {chaseBehaviors.NameAt(0)}");
+        Console.WriteLine($"RandomWalkBehavior in random list: {randomBehaviors.CountOf<RandomWalkBehavior>()}");
+        Console.WriteLine($"ChasePlayerBehavior in random list: {randomBehaviors.CountOf<ChasePlayerBehavior>()}");
+
+        PauseIfInteractive();
+    }
     private static void RunGame()
     {
         Console.WriteLine("\n=== game ===");
