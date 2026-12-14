@@ -3,6 +3,7 @@
 #include "loot_transfer_error.hpp"
 #include <iostream>
 #include <memory>
+#include <ostream>
 #include <utility>
 
 namespace rl {
@@ -128,6 +129,26 @@ namespace rl {
 
     void Skeleton::shareLootWith(Skeleton& other) const {
         other.takeLootFrom(*this);
+    }
+
+    bool Skeleton::operator==(const Skeleton& other) const {
+        return getLoot() == other.getLoot();
+    }
+
+    std::strong_ordering Skeleton::operator<=>(const Skeleton& other) const {
+        return getLoot() <=> other.getLoot();
+    }
+
+    std::ostream& operator<<(std::ostream& out, const Skeleton& skeleton) {
+        out << "Skeleton " << skeleton.getActorName()
+            << " #" << skeleton.m_inventoryNumber
+            << " [" << skeleton.getSymbol() << "]";
+
+        if (skeleton.m_loot && !skeleton.m_loot->empty()) {
+            out << " loot: " << *skeleton.m_loot;
+        }
+
+        return out;
     }
 
     // поверхностная копия делит m_loot с оригиналом, поэтому клону строку отсоединяем

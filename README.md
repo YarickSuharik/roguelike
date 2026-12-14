@@ -9,7 +9,7 @@
 Сборка:
 
 ```
-cl /EHsc /std:c++17 *.cpp /Fe:roguelike.exe
+cl /EHsc /std:c++20 *.cpp /Fe:roguelike.exe
 ```
 
 Запуск из папки RL_C++:
@@ -18,7 +18,7 @@ cl /EHsc /std:c++17 *.cpp /Fe:roguelike.exe
 roguelike.exe
 ```
 
-Только демонстрации ЛР5, без игры:
+Только демонстрации, без игры:
 
 ```
 roguelike.exe --demo-only

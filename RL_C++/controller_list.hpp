@@ -1,0 +1,57 @@
+﻿#pragma once
+#include <concepts>
+#include <cstddef>
+#include <memory>
+#include <utility>
+#include <vector>
+#include "base_controller.hpp"
+
+namespace rl {
+
+    template <std::derived_from<BaseController> T>
+    class ControllerList {
+    private:
+        std::vector<std::unique_ptr<T>> m_controllers;
+
+    public:
+        void add(std::unique_ptr<T> controller);
+        std::size_t size() const;
+        const T* at(std::size_t index) const;
+
+        template <typename U>
+        std::size_t countOf() const;
+    };
+
+    template <std::derived_from<BaseController> T>
+    void ControllerList<T>::add(std::unique_ptr<T> controller) {
+        if (controller) {
+            m_controllers.push_back(std::move(controller));
+        }
+    }
+
+    template <std::derived_from<BaseController> T>
+    std::size_t ControllerList<T>::size() const {
+        return m_controllers.size();
+    }
+
+    template <std::derived_from<BaseController> T>
+    const T* ControllerList<T>::at(std::size_t index) const {
+        return index < m_controllers.size() ? m_controllers[index].get() : nullptr;
+    }
+
+    // U задаётся явно при вызове, например list.countOf<AIController>()
+    template <std::derived_from<BaseController> T>
+    template <typename U>
+    std::size_t ControllerList<T>::countOf() const {
+        std::size_t count = 0;
+
+        for (const auto& controller : m_controllers) {
+            if (dynamic_cast<const U*>(controller.get()) != nullptr) {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+}

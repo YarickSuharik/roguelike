@@ -4,22 +4,20 @@
 #include <memory>
 #include <iostream>
 #include <string>
-#include <stdexcept>
+#include <vector>
 #include "world.hpp"
 #include "actor.hpp"
 #include "character.hpp"
 #include "player_character.hpp"
 #include "base_controller.hpp"
+#include "skeleton.hpp"
 #include "ai_controller.hpp"
 #include "player_controller.hpp"
-#include "skeleton.hpp"
+#include "i_configurable.hpp"
+#include "controller_list.hpp"
 #include "camera.hpp"
 #include "position.hpp"
-#include "i_configurable.hpp"
-#include "i_move_behavior.hpp"
-#include "behavior_config.hpp"
-#include "invalid_step_count_error.hpp"
-#include "loot_transfer_error.hpp"
+#include "numeric_utils.hpp"
 
 namespace {
 
@@ -32,148 +30,97 @@ namespace {
         _getch();
     }
 
-    void demoMultipleInheritance() {
-        std::cout << "\n=== multiple inheritance: BaseController + IConfigurable ===\n";
+    void demoFindActor(const std::shared_ptr<rl::World>& world) {
+        std::cout << "\n=== overloaded findActor ===\n";
 
-        rl::AIController controller;
-        rl::BaseController& base = controller;
-        rl::IConfigurable& configurable = controller;
+        auto spawned = world->spawnActor<rl::Skeleton>("SearchSkeleton", rl::Position(18, 4), "S");
+        auto skeleton = spawned.lock();
 
-        std::cout << "as BaseController: " << base.describe() << "\n";
-        std::cout << "as IConfigurable: " << configurable.getBehaviorName() << "\n";
+        auto byName = world->findActor("SearchSkeleton");
+        auto byPosition = world->findActor(rl::Position(18, 4));
 
-        rl::applyBehavior(configurable, "chase");
-
-        std::cout << "after applyBehavior through interface: " << base.describe() << "\n";
-    }
-
-    void demoBinding() {
-        std::cout << "\n=== early and late binding ===\n";
-
-        rl::AIController controller;
-        rl::BaseController& base = controller;
-
-        std::cout << "non-virtual through base: " << base.getTypeName() << "\n";
-        std::cout << "non-virtual through object: " << controller.getTypeName() << "\n";
-        std::cout << "virtual through base: " << base.describe() << "\n";
-        std::cout << "virtual through object: " << controller.describe() << "\n";
-    }
-
-    void demoBehaviorConfiguration(const std::shared_ptr<rl::World>& world) {
-        std::cout << "\n=== behavior configuration ===\n";
-
-        auto playerSpawned = world->spawnActor<rl::PlayerCharacter>("DemoHero", rl::Position(5, 4), "@");
-        auto skeletonSpawned = world->spawnActor<rl::Skeleton>("DemoSkeleton", rl::Position(14, 4), "S");
-
-        auto hero = playerSpawned.lock();
-        auto skeleton = skeletonSpawned.lock();
-
-        world->setPlayerCharacter(hero);
-
-        rl::BaseController* controller = skeleton->getController();
-        rl::IConfigurable* configurable = dynamic_cast<rl::IConfigurable*>(controller);
-
-        if (configurable == nullptr) {
-            std::cout << "controller is not configurable\n";
-            return;
+        if (byName) {
+            std::cout << "found by name: " << byName->getActorName()
+                      << " at (" << byName->getActorLocation().x << ", " << byName->getActorLocation().y << ")\n";
         }
 
-        rl::Position start = skeleton->getActorLocation();
-
-        std::cout << "start behavior: " << configurable->getBehaviorName() << "\n";
-
-        for (int step = 0; step < 3; ++step) {
-            controller->update();
+        if (byPosition) {
+            std::cout << "found by position: " << byPosition->getActorName()
+                      << " at (" << byPosition->getActorLocation().x << ", " << byPosition->getActorLocation().y << ")\n";
         }
 
-        std::cout << "after random steps: (" << skeleton->getActorLocation().x << ", "
-                  << skeleton->getActorLocation().y << "), started at ("
-                  << start.x << ", " << start.y << ")\n";
-
-        rl::applyBehavior(*configurable, "chase");
-
-        std::cout << "configured behavior: " << configurable->getBehaviorName() << "\n";
-
-        for (int step = 0; step < 5; ++step) {
-            controller->update();
-        }
-
-        std::cout << "after chasing steps: (" << skeleton->getActorLocation().x << ", "
-                  << skeleton->getActorLocation().y << "), hero at ("
-                  << hero->getActorLocation().x << ", " << hero->getActorLocation().y << ")\n";
-
-        world->destroyActor(hero.get());
         world->destroyActor(skeleton.get());
     }
 
-    void demoDynamicCast() {
-        std::cout << "\n=== dynamic_cast to interface ===\n";
+    void demoOperators() {
+        std::cout << "\n=== operator overloading ===\n";
 
-        std::unique_ptr<rl::BaseController> playerController = std::make_unique<rl::PlayerController>();
-        std::unique_ptr<rl::BaseController> enemyController = std::make_unique<rl::AIController>();
+        rl::Position a(2, 3);
+        rl::Position b(4, 5);
+        rl::Position sum = a + b;
 
-        auto playerConfigurable = dynamic_cast<rl::IConfigurable*>(playerController.get());
-        auto enemyConfigurable = dynamic_cast<rl::IConfigurable*>(enemyController.get());
+        std::cout << "a + b = (" << sum.x << ", " << sum.y << ")\n";
 
-        std::cout << "player controller supports IConfigurable: " << (playerConfigurable != nullptr ? "yes" : "no") << "\n";
-        std::cout << "enemy controller supports IConfigurable: " << (enemyConfigurable != nullptr ? "yes" : "no") << "\n";
+        a += b;
+        std::cout << "a += b -> (" << a.x << ", " << a.y << ")\n";
+        std::cout << std::boolalpha;
+        std::cout << "a == b: " << (a == b) << "\n";
 
-        if (enemyConfigurable != nullptr) {
-            rl::applyBehavior(*enemyConfigurable, "chase");
-            std::cout << "enemy behavior after cast: " << enemyConfigurable->getBehaviorName() << "\n";
-        }
+        rl::Skeleton first("First", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "bone");
+        rl::Skeleton second("Second", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
 
-        if (playerConfigurable == nullptr) {
-            std::cout << "player controller is not configurable: keyboard input is its only behavior\n";
-        }
+        std::cout << "first == second: " << (first == second) << "\n";
+        std::cout << "first < second: " << (first < second) << "\n";
+        std::cout << "second > first: " << (second > first) << "\n";
+
+        auto order = first <=> second;
+        std::cout << "first <=> second: " << (order < 0 ? "less" : (order > 0 ? "greater" : "equal")) << "\n";
     }
 
-    void demoExceptions() {
-        std::cout << "\n=== exceptions ===\n";
+    void demoOutputOperators() {
+        std::cout << "\n=== output operators ===\n";
 
-        rl::Skeleton skeleton("Bone", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
-        rl::Skeleton empty("Empty", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S");
-        rl::Skeleton giver("Giver", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gem");
+        rl::Skeleton skeleton("Printed", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
+        std::cout << skeleton << "\n";
 
-        try {
-            skeleton.setAvailableSteps(-2);
-        } catch (const rl::InvalidStepCountError& error) {
-            std::cout << "caught InvalidStepCountError: " << error.what() << "\n";
-        }
+        std::unique_ptr<rl::BaseController> controller = std::make_unique<rl::AIController>();
+        rl::BaseController& base = *controller;
+        std::cout << base << "\n";
+    }
 
-        try {
-            skeleton.takeLootFrom(empty);
-        } catch (const rl::LootTransferError& error) {
-            std::cout << "caught LootTransferError: " << error.what() << "\n";
-        } catch (const std::runtime_error& error) {
-            std::cout << "caught runtime_error: " << error.what() << "\n";
-        } catch (const std::exception& error) {
-            std::cout << "caught exception: " << error.what() << "\n";
-        }
+    void demoTemplateFunction() {
+        std::cout << "\n=== template function ===\n";
 
-        try {
-            skeleton.takeLootFrom(skeleton);
-        } catch (const rl::LootTransferError& error) {
-            std::cout << "self transfer rejected: " << error.what() << "\n";
-        }
+        std::vector<int> integers = { 1, 2, 3 };
+        std::vector<double> doubles = { 1.5, 2.5, 3.0 };
 
-        rl::AIController controller;
+        std::cout << "sum of ints: " << rl::sumValues(integers) << "\n";
+        std::cout << "sum of doubles: " << rl::sumValues(doubles) << "\n";
+    }
 
-        try {
-            rl::applyBehavior(controller, "teleport");
-        } catch (const std::invalid_argument& error) {
-            std::cout << "caught invalid_argument: " << error.what() << "\n";
-        }
+    void demoControllerList() {
+        std::cout << "\n=== template class ControllerList ===\n";
 
-        skeleton.setAvailableSteps(2);
-        skeleton.takeLootFrom(giver);
+        rl::ControllerList<rl::PlayerController> players;
+        players.add(std::make_unique<rl::PlayerController>());
+        players.add(std::make_unique<rl::PlayerController>());
 
-        std::cout << "successful steps after catch: " << skeleton.getAvailableSteps() << "\n";
-        std::cout << "successful loot after catch: " << skeleton.getLoot() << "\n";
+        rl::ControllerList<rl::AIController> enemies;
+        enemies.add(std::make_unique<rl::AIController>());
+        enemies.add(std::make_unique<rl::AIController>());
+
+        std::cout << "players: " << players.size() << "\n";
+        std::cout << "enemies: " << enemies.size() << "\n";
+        std::cout << "first player controller: " << *players.at(0) << "\n";
+        std::cout << "first enemy controller: " << *enemies.at(0) << "\n";
+
+        std::cout << "PlayerController in players: " << players.countOf<rl::PlayerController>() << "\n";
+        std::cout << "AIController in enemies: " << enemies.countOf<rl::AIController>() << "\n";
+        std::cout << "PlayerController in enemies: " << enemies.countOf<rl::PlayerController>() << "\n";
+        std::cout << "IConfigurable in enemies: " << enemies.countOf<rl::IConfigurable>() << "\n";
     }
 
 }
-
 int main(int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
 
@@ -192,30 +139,28 @@ int main(int argc, char* argv[]) {
     }
 
     system("cls");
-    demoMultipleInheritance();
-    pauseBetweenDemos("see binding");
+    demoFindActor(gameWorld);
+    pauseBetweenDemos("see operator overloading");
 
     system("cls");
-    demoBinding();
-    pauseBetweenDemos("see behavior configuration");
+    demoOperators();
+    pauseBetweenDemos("see output operators");
 
     system("cls");
-    demoBehaviorConfiguration(gameWorld);
-    pauseBetweenDemos("see dynamic_cast");
+    demoOutputOperators();
+    pauseBetweenDemos("see template function");
 
     system("cls");
-    demoDynamicCast();
-    pauseBetweenDemos("see exceptions");
+    demoTemplateFunction();
+    pauseBetweenDemos("see template class");
 
     system("cls");
-    demoExceptions();
+    demoControllerList();
+    pauseBetweenDemos("start the game");
 
     if (g_demoOnly) {
         return 0;
     }
-
-    std::cout << "\nPress any key to start the game.\n";
-    _getch();
 
     std::weak_ptr<rl::PlayerCharacter> player =
         gameWorld->spawnActor<rl::PlayerCharacter>("Hero", rl::Position(5, 4), "@");

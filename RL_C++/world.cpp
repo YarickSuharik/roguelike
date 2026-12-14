@@ -178,6 +178,20 @@ namespace rl {
         m_playerCharacter = player;
     }
 
+    std::shared_ptr<Actor> World::findActor(const std::string& name) const {
+        for (const auto& actor : m_actors) {
+            if (actor && actor->getActorName() == name) {
+                return actor;
+            }
+        }
+
+        return nullptr;
+    }
+
+    std::shared_ptr<Actor> World::findActor(Position position) const {
+        return getActorAt(position);
+    }
+
     std::weak_ptr<PlayerCharacter> World::getPlayerCharacter() const {
         return m_playerCharacter;
     }
