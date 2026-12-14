@@ -20,6 +20,7 @@ public static class Program
         DemoFindActor();
         DemoOperators();
         DemoInternalAccess();
+        DemoTemplateFunction();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -124,6 +125,19 @@ public static class Program
         var skeleton = new Skeleton("Printed", new Position(0, 0), null, 'S', new List<string> { "gold" });
         Console.WriteLine(SkeletonFormatter.Format(skeleton));
         Console.WriteLine($"ToString: {skeleton}");
+
+        PauseIfInteractive();
+    }
+    private static void DemoTemplateFunction()
+    {
+        ClearScreen();
+        Console.WriteLine("=== generic method with INumber<T> ===");
+
+        var integers = new List<int> { 1, 2, 3 };
+        var doubles = new List<double> { 1.5, 2.5, 3.0 };
+
+        Console.WriteLine($"sum of ints: {NumericUtils.SumValues(integers)}");
+        Console.WriteLine($"sum of doubles: {NumericUtils.SumValues(doubles)}");
 
         PauseIfInteractive();
     }
