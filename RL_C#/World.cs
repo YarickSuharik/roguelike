@@ -24,6 +24,11 @@ public class World
 
     public bool DestroyActor(Actor actor) => actors.Remove(actor);
 
+    public Actor? FindActor(string name) =>
+        actors.FirstOrDefault(actor => actor.Name == name);
+
+    public Actor? FindActor(Position position) => GetActorAt(position);
+
     public void RegisterCamera(Camera camera) => CameraContext = camera;
 
     public void NotifyCameraRefresh() => CameraContext?.Refresh();
