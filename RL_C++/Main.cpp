@@ -4,6 +4,7 @@
 #include <memory>
 #include <iostream>
 #include <string>
+#include <vector>
 #include "world.hpp"
 #include "actor.hpp"
 #include "character.hpp"
@@ -13,6 +14,7 @@
 #include "ai_controller.hpp"
 #include "camera.hpp"
 #include "position.hpp"
+#include "numeric_utils.hpp"
 
 namespace {
 
@@ -83,6 +85,16 @@ namespace {
         std::cout << base << "\n";
     }
 
+    void demoTemplateFunction() {
+        std::cout << "\n=== template function ===\n";
+
+        std::vector<int> integers = { 1, 2, 3 };
+        std::vector<double> doubles = { 1.5, 2.5, 3.0 };
+
+        std::cout << "sum of ints: " << rl::sumValues(integers) << "\n";
+        std::cout << "sum of doubles: " << rl::sumValues(doubles) << "\n";
+    }
+
 }
 int main(int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
@@ -112,6 +124,10 @@ int main(int argc, char* argv[]) {
     system("cls");
     demoOutputOperators();
     pauseBetweenDemos("see template function");
+
+    system("cls");
+    demoTemplateFunction();
+    pauseBetweenDemos("see template class");
 
     if (g_demoOnly) {
         return 0;
