@@ -130,6 +130,14 @@ namespace rl {
         other.takeLootFrom(*this);
     }
 
+    bool Skeleton::operator==(const Skeleton& other) const {
+        return getLoot() == other.getLoot();
+    }
+
+    std::strong_ordering Skeleton::operator<=>(const Skeleton& other) const {
+        return getLoot() <=> other.getLoot();
+    }
+
     // поверхностная копия делит m_loot с оригиналом, поэтому клону строку отсоединяем
     std::unique_ptr<Character> Skeleton::clone() const {
         auto copy = std::make_unique<Skeleton>(*this);

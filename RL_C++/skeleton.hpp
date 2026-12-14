@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "character.hpp"
+#include <compare>
 #include <memory>
 #include <string>
 
@@ -34,6 +35,9 @@ namespace rl {
         void addLoot(const std::string& item);
         void takeLootFrom(const Skeleton& source);
         void shareLootWith(Skeleton& other) const;
+
+        bool operator==(const Skeleton& other) const;
+        std::strong_ordering operator<=>(const Skeleton& other) const;
 
         virtual std::unique_ptr<Character> clone() const override;
     };

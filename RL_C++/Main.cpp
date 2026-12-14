@@ -46,8 +46,32 @@ namespace {
         world->destroyActor(skeleton.get());
     }
 
-}
+    void demoOperators() {
+        std::cout << "\n=== operator overloading ===\n";
 
+        rl::Position a(2, 3);
+        rl::Position b(4, 5);
+        rl::Position sum = a + b;
+
+        std::cout << "a + b = (" << sum.x << ", " << sum.y << ")\n";
+
+        a += b;
+        std::cout << "a += b -> (" << a.x << ", " << a.y << ")\n";
+        std::cout << std::boolalpha;
+        std::cout << "a == b: " << (a == b) << "\n";
+
+        rl::Skeleton first("First", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "bone");
+        rl::Skeleton second("Second", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
+
+        std::cout << "first == second: " << (first == second) << "\n";
+        std::cout << "first < second: " << (first < second) << "\n";
+        std::cout << "second > first: " << (second > first) << "\n";
+
+        auto order = first <=> second;
+        std::cout << "first <=> second: " << (order < 0 ? "less" : (order > 0 ? "greater" : "equal")) << "\n";
+    }
+
+}
 int main(int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
 
@@ -68,6 +92,10 @@ int main(int argc, char* argv[]) {
     system("cls");
     demoFindActor(gameWorld);
     pauseBetweenDemos("see operator overloading");
+
+    system("cls");
+    demoOperators();
+    pauseBetweenDemos("see output operators");
 
     if (g_demoOnly) {
         return 0;
