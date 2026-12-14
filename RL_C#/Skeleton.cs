@@ -73,6 +73,15 @@ public class Skeleton : Character, IComparable<Skeleton>
 
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(GetLoot());
 
+    public static bool operator ==(Skeleton? left, Skeleton? right)
+    {
+        if (ReferenceEquals(left, right)) return true;
+        if (left is null || right is null) return false;
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(Skeleton? left, Skeleton? right) => !(left == right);
+
     public override void OnSpawned()
     {
         SetController(new AIController());

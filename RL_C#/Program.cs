@@ -18,6 +18,7 @@ public static class Program
         }
 
         DemoFindActor();
+        DemoOperators();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -91,6 +92,29 @@ public static class Program
         PauseIfInteractive();
     }
 
+    private static void DemoOperators()
+    {
+        ClearScreen();
+        Console.WriteLine("=== operator overloading ===");
+
+        Position a = new Position(2, 3);
+        Position b = new Position(4, 5);
+        Position sum = a + b;
+        Console.WriteLine($"a + b = {sum}");
+
+        a += b;
+        Console.WriteLine($"a += b -> {a}");
+
+        var first = new Skeleton("First", new Position(0, 0), null, 'S', new List<string> { "bone" });
+        var second = new Skeleton("Second", new Position(0, 0), null, 'S', new List<string> { "gold" });
+
+        Console.WriteLine($"first == second: {first == second}");
+        Console.WriteLine($"first != second: {first != second}");
+        Console.WriteLine($"Equals: {first.Equals(second)}");
+        Console.WriteLine($"CompareTo < 0: {first.CompareTo(second) < 0}");
+
+        PauseIfInteractive();
+    }
     private static void RunGame()
     {
         Console.WriteLine("\n=== game ===");
