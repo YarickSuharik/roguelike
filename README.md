@@ -18,6 +18,12 @@ cl /EHsc /std:c++17 *.cpp /Fe:roguelike.exe
 roguelike.exe
 ```
 
+Только демонстрации ЛР5, без игры:
+
+```
+roguelike.exe --demo-only
+```
+
 ### C# (проект RL_C#)
 
 Нужен .NET SDK 8. Скрипты сами находят установленный сборщик.

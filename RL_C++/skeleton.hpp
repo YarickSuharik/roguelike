@@ -20,7 +20,7 @@ namespace rl {
         Skeleton(Skeleton&& other) noexcept;
         Skeleton& operator=(const Skeleton& other);
         Skeleton& operator=(Skeleton&& other) noexcept;
-        virtual ~Skeleton();
+        virtual ~Skeleton() noexcept;
 
         virtual void onSpawned() override;
 

@@ -20,7 +20,7 @@ namespace rl {
         Character(Character&& other) noexcept;
         Character& operator=(const Character& other);
         Character& operator=(Character&& other) noexcept;
-        virtual ~Character();
+        virtual ~Character() noexcept;
 
         void setController(std::unique_ptr<BaseController> controller);
         BaseController* getController() const;

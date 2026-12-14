@@ -12,7 +12,7 @@ namespace rl {
 
     public:
         BaseController();
-        virtual ~BaseController();
+        virtual ~BaseController() noexcept;
 
         virtual void possess(const std::weak_ptr<Character>& character);
 
@@ -20,6 +20,9 @@ namespace rl {
         virtual void makeStep() = 0;
         virtual std::unique_ptr<BaseController> clone() const = 0;
         virtual std::string describe() const;
+
+        // не виртуальный: вызывается по статическому типу, наследник его только скрывает
+        std::string getTypeName() const;
 
         std::weak_ptr<Character> getPossessedCharacter() const;
     };
