@@ -12,6 +12,9 @@
 #include "base_controller.hpp"
 #include "skeleton.hpp"
 #include "ai_controller.hpp"
+#include "player_controller.hpp"
+#include "i_configurable.hpp"
+#include "controller_list.hpp"
 #include "camera.hpp"
 #include "position.hpp"
 #include "numeric_utils.hpp"
@@ -95,6 +98,28 @@ namespace {
         std::cout << "sum of doubles: " << rl::sumValues(doubles) << "\n";
     }
 
+    void demoControllerList() {
+        std::cout << "\n=== template class ControllerList ===\n";
+
+        rl::ControllerList<rl::PlayerController> players;
+        players.add(std::make_unique<rl::PlayerController>());
+        players.add(std::make_unique<rl::PlayerController>());
+
+        rl::ControllerList<rl::AIController> enemies;
+        enemies.add(std::make_unique<rl::AIController>());
+        enemies.add(std::make_unique<rl::AIController>());
+
+        std::cout << "players: " << players.size() << "\n";
+        std::cout << "enemies: " << enemies.size() << "\n";
+        std::cout << "first player controller: " << *players.at(0) << "\n";
+        std::cout << "first enemy controller: " << *enemies.at(0) << "\n";
+
+        std::cout << "PlayerController in players: " << players.countOf<rl::PlayerController>() << "\n";
+        std::cout << "AIController in enemies: " << enemies.countOf<rl::AIController>() << "\n";
+        std::cout << "PlayerController in enemies: " << enemies.countOf<rl::PlayerController>() << "\n";
+        std::cout << "IConfigurable in enemies: " << enemies.countOf<rl::IConfigurable>() << "\n";
+    }
+
 }
 int main(int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
@@ -129,12 +154,13 @@ int main(int argc, char* argv[]) {
     demoTemplateFunction();
     pauseBetweenDemos("see template class");
 
+    system("cls");
+    demoControllerList();
+    pauseBetweenDemos("start the game");
+
     if (g_demoOnly) {
         return 0;
     }
-
-    std::cout << "\nPress any key to start the game.\n";
-    _getch();
 
     std::weak_ptr<rl::PlayerCharacter> player =
         gameWorld->spawnActor<rl::PlayerCharacter>("Hero", rl::Position(5, 4), "@");
