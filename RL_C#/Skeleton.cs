@@ -20,6 +20,9 @@ public class Skeleton : Character, IComparable<Skeleton>
 
     public int InventoryNumber { get; }
 
+    // доступно только коду той же сборки, как аналог дружественного доступа
+    internal string LootSnapshot => string.Join(' ', loot);
+
     public string GetLoot() => string.Join(' ', loot);
 
     public string GetFirstLoot() => loot.Count > 0 ? loot[0] : string.Empty;

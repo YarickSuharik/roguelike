@@ -19,6 +19,7 @@ public static class Program
 
         DemoFindActor();
         DemoOperators();
+        DemoInternalAccess();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -112,6 +113,17 @@ public static class Program
         Console.WriteLine($"first != second: {first != second}");
         Console.WriteLine($"Equals: {first.Equals(second)}");
         Console.WriteLine($"CompareTo < 0: {first.CompareTo(second) < 0}");
+
+        PauseIfInteractive();
+    }
+    private static void DemoInternalAccess()
+    {
+        ClearScreen();
+        Console.WriteLine("=== internal access (analog of friend) ===");
+
+        var skeleton = new Skeleton("Printed", new Position(0, 0), null, 'S', new List<string> { "gold" });
+        Console.WriteLine(SkeletonFormatter.Format(skeleton));
+        Console.WriteLine($"ToString: {skeleton}");
 
         PauseIfInteractive();
     }
