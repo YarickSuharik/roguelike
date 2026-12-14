@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 setlocal
 
 cd /d "%~dp0"
@@ -23,4 +23,4 @@ if errorlevel 1 (
     exit /b 1
 )
 
-cl /EHsc /std:c++17 *.cpp /Fe:roguelike.exe
+cl /EHsc /std:c++20 *.cpp /Fe:roguelike.exe

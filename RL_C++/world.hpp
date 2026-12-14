@@ -50,6 +50,9 @@ namespace rl {
         int getHeight() const;
         std::string getTileAt(Position pos) const;
 
+        std::shared_ptr<Actor> findActor(const std::string& name) const;
+        std::shared_ptr<Actor> findActor(Position position) const;
+
         void setPlayerCharacter(const std::weak_ptr<PlayerCharacter>& player);
         std::weak_ptr<PlayerCharacter> getPlayerCharacter() const;
     };
