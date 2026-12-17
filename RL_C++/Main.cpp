@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <iterator>
 #include <span>
+#include <ranges>
 #include "world.hpp"
 #include "actor.hpp"
 #include "character.hpp"
@@ -67,7 +68,81 @@ namespace {
         std::cout << "price of gold: " << world->getLootPrice("gold") << "\n";
     }
 
+    void demoAlgorithms() {
+        std::cout << "\n=== algorithms ===\n";
+
+        std::vector<std::unique_ptr<rl::Skeleton>> skeletons;
+        skeletons.push_back(std::make_unique<rl::Skeleton>("Alpha", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "bone"));
+        skeletons.push_back(std::make_unique<rl::Skeleton>("Beta", rl::Position(1, 0), std::weak_ptr<rl::World>(), "S", "gold"));
+        skeletons.push_back(std::make_unique<rl::Skeleton>("Gamma", rl::Position(2, 0), std::weak_ptr<rl::World>(), "S", "bone gold"));
+        skeletons.push_back(std::make_unique<rl::Skeleton>("Delta", rl::Position(3, 0), std::weak_ptr<rl::World>(), "S", "gem"));
+
+        auto minIt = std::min_element(skeletons.begin(), skeletons.end(),
+            [](const auto& a, const auto& b) { return a->getInventoryNumber() < b->getInventoryNumber(); });
+        auto maxIt = std::max_element(skeletons.begin(), skeletons.end(),
+            [](const auto& a, const auto& b) { return a->getLoot().size() < b->getLoot().size(); });
+        std::cout << "min inventory: " << (*minIt)->getActorName() << " #" << (*minIt)->getInventoryNumber() << "\n";
+        std::cout << "max loot length: " << (*maxIt)->getActorName() << " (" << (*maxIt)->getLoot().size() << ")\n";
+
+        std::vector<std::string> names = { "Alpha", "Beta", "Gamma", "Delta" };
+        auto nameIt = std::find(names.begin(), names.end(), "Gamma");
+        std::cout << "find name Gamma: " << (nameIt != names.end() ? *nameIt : "not found") << "\n";
+
+        auto goldIt = std::find_if(skeletons.begin(), skeletons.end(),
+            [](const auto& skeleton) { return skeleton->hasLoot("gold"); });
+        std::cout << "find_if loot gold: " << (*goldIt)->getActorName() << "\n";
+
+        std::vector<std::string> lootItems = { "bone", "gold", "gem" };
+        std::vector<std::string> copiedLoot(lootItems.size());
+        std::copy(lootItems.begin(), lootItems.end(), copiedLoot.begin());
+        std::vector<std::string> goldItems;
+        std::copy_if(lootItems.begin(), lootItems.end(), std::back_inserter(goldItems),
+            [](const std::string& item) { return item == "gold"; });
+        std::cout << "copied loot: ";
+        std::copy(copiedLoot.begin(), copiedLoot.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+        std::cout << "copy_if gold: ";
+        std::copy(goldItems.begin(), goldItems.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+
+        std::vector<std::string> removable = { "bone", "gold", "gem", "gold" };
+        removable.erase(std::remove(removable.begin(), removable.end(), "gold"), removable.end());
+        std::erase_if(removable, [](const std::string& item) { return item == "bone"; });
+        std::cout << "after remove/erase_if: ";
+        std::copy(removable.begin(), removable.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+
+        std::sort(skeletons.begin(), skeletons.end(),
+            [](const auto& a, const auto& b) { return a->getLoot() < b->getLoot(); });
+        std::vector<std::string> sortedNames;
+        std::transform(skeletons.begin(), skeletons.end(), std::back_inserter(sortedNames),
+            [](const auto& skeleton) { return skeleton->getActorName() + ":" + skeleton->getLoot(); });
+        std::cout << "sorted by loot: ";
+        std::copy(sortedNames.begin(), sortedNames.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+
+        auto goldenView = skeletons | std::views::filter([](const auto& skeleton) { return skeleton->hasLoot("gold"); })
+                                   | std::views::transform([](const auto& skeleton) { return skeleton->getActorName(); });
+        std::vector<std::string> goldenNames;
+        std::ranges::copy(goldenView, std::back_inserter(goldenNames));
+        std::cout << "views filter/transform: ";
+        std::copy(goldenNames.begin(), goldenNames.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+
+        std::vector<std::size_t> lootLengths;
+        std::transform(skeletons.begin(), skeletons.end(), std::back_inserter(lootLengths),
+            [](const auto& skeleton) { return skeleton->getLoot().size(); });
+        std::cout << "loot lengths: ";
+        std::copy(lootLengths.begin(), lootLengths.end(), std::ostream_iterator<std::size_t>(std::cout, ", "));
+        std::cout << "\n";
+
+        bool anyGem = std::any_of(skeletons.begin(), skeletons.end(),
+            [](const auto& skeleton) { return skeleton->hasLoot("gem"); });
+        std::cout << "any_of gem: " << std::boolalpha << anyGem << "\n";
+    }
+
 }
+
 
 int main(int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
@@ -89,6 +164,10 @@ int main(int argc, char* argv[]) {
     system("cls");
     demoContainers(gameWorld);
     pauseBetweenDemos("see algorithms");
+
+    system("cls");
+    demoAlgorithms();
+    pauseBetweenDemos("see variant");
 
     if (g_demoOnly) {
         return 0;
