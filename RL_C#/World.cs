@@ -7,6 +7,14 @@ public class World
     private int mapWidth;
     private int mapHeight;
 
+    private readonly LinkedList<string> turnLog = new();
+    private readonly SortedDictionary<string, int> lootPrices = new()
+    {
+        ["bone"] = 1,
+        ["gold"] = 10,
+        ["gem"] = 50
+    };
+
     public int Width => mapWidth;
     public int Height => mapHeight;
 
@@ -23,6 +31,15 @@ public class World
     }
 
     public bool DestroyActor(Actor actor) => actors.Remove(actor);
+
+    public void LogTurn(string action) => turnLog.AddLast(action);
+
+    public IEnumerable<string> TurnLog => turnLog;
+
+    public int GetLootPrice(string item) =>
+        lootPrices.TryGetValue(item, out int price) ? price : 0;
+
+    public IEnumerable<KeyValuePair<string, int>> LootPrices => lootPrices;
 
     public Actor? FindActor(string name) =>
         actors.FirstOrDefault(actor => actor.Name == name);

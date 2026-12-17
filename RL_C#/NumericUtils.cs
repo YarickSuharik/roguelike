@@ -18,4 +18,16 @@ public static class NumericUtils
 
         return result;
     }
+
+    public static T SumValues<T>(ReadOnlySpan<T> values) where T : INumber<T>
+    {
+        T result = T.Zero;
+
+        foreach (T value in values)
+        {
+            result += value;
+        }
+
+        return result;
+    }
 }

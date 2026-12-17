@@ -17,11 +17,7 @@ public static class Program
             // при перенаправленном выводе кодировку консоли задать нельзя
         }
 
-        DemoFindActor();
-        DemoOperators();
-        DemoInternalAccess();
-        DemoTemplateFunction();
-        DemoControllerList();
+        DemoContainers();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -69,100 +65,36 @@ public static class Program
         Console.ReadKey(intercept: true);
     }
 
-    private static void DemoFindActor()
+    private static void DemoContainers()
     {
         ClearScreen();
-        Console.WriteLine("=== overloaded FindActor ===");
+        Console.WriteLine("=== containers ===");
+
+        string[] actions = { "move", "attack", "loot" };
+        Console.WriteLine($"array actions: {string.Join(", ", actions)}");
+
+        var controllers = new List<BaseController>
+        {
+            new PlayerController(),
+            new AIController()
+        };
+        Console.WriteLine($"List<BaseController>: {controllers.Count}, first: {controllers[0].Describe()}, second: {controllers[1].Describe()}");
+
+        int[] steps = { 1, 2, 3 };
+        ReadOnlySpan<int> slice = steps.AsSpan(1);
+        Console.WriteLine($"ReadOnlySpan<int> slice sum: {NumericUtils.SumValues(slice)}");
 
         var world = new World();
-        Skeleton skeleton = world.SpawnActor(w => new Skeleton("SearchSkeleton", new Position(18, 4), w, 'S'));
+        world.LogTurn("hero spawned");
+        world.LogTurn("skeleton moves");
+        Console.WriteLine($"LinkedList<string> turn log: {string.Join(" | ", world.TurnLog)}");
 
-        Actor? byName = world.FindActor("SearchSkeleton");
-        Actor? byPosition = world.FindActor(new Position(18, 4));
-
-        if (byName is not null)
-        {
-            Console.WriteLine($"found by name: {byName.Name} at {byName.Location}");
-        }
-
-        if (byPosition is not null)
-        {
-            Console.WriteLine($"found by position: {byPosition.Name} at {byPosition.Location}");
-        }
-
-        world.DestroyActor(skeleton);
+        Console.WriteLine("SortedDictionary loot prices: " + string.Join(", ", world.LootPrices.Select(entry => $"{entry.Key}={entry.Value}")));
+        Console.WriteLine($"price of gold: {world.GetLootPrice("gold")}");
 
         PauseIfInteractive();
     }
 
-    private static void DemoOperators()
-    {
-        ClearScreen();
-        Console.WriteLine("=== operator overloading ===");
-
-        Position a = new Position(2, 3);
-        Position b = new Position(4, 5);
-        Position sum = a + b;
-        Console.WriteLine($"a + b = {sum}");
-
-        a += b;
-        Console.WriteLine($"a += b -> {a}");
-
-        var first = new Skeleton("First", new Position(0, 0), null, 'S', new List<string> { "bone" });
-        var second = new Skeleton("Second", new Position(0, 0), null, 'S', new List<string> { "gold" });
-
-        Console.WriteLine($"first == second: {first == second}");
-        Console.WriteLine($"first != second: {first != second}");
-        Console.WriteLine($"Equals: {first.Equals(second)}");
-        Console.WriteLine($"CompareTo < 0: {first.CompareTo(second) < 0}");
-
-        PauseIfInteractive();
-    }
-    private static void DemoInternalAccess()
-    {
-        ClearScreen();
-        Console.WriteLine("=== internal access (analog of friend) ===");
-
-        var skeleton = new Skeleton("Printed", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        Console.WriteLine(SkeletonFormatter.Format(skeleton));
-        Console.WriteLine($"ToString: {skeleton}");
-
-        PauseIfInteractive();
-    }
-    private static void DemoTemplateFunction()
-    {
-        ClearScreen();
-        Console.WriteLine("=== generic method with INumber<T> ===");
-
-        var integers = new List<int> { 1, 2, 3 };
-        var doubles = new List<double> { 1.5, 2.5, 3.0 };
-
-        Console.WriteLine($"sum of ints: {NumericUtils.SumValues(integers)}");
-        Console.WriteLine($"sum of doubles: {NumericUtils.SumValues(doubles)}");
-
-        PauseIfInteractive();
-    }
-    private static void DemoControllerList()
-    {
-        ClearScreen();
-        Console.WriteLine("=== generic class BehaviorList<T> ===");
-
-        var randomBehaviors = new BehaviorList<RandomWalkBehavior>();
-        randomBehaviors.Add(new RandomWalkBehavior());
-        randomBehaviors.Add(new RandomWalkBehavior());
-
-        var chaseBehaviors = new BehaviorList<ChasePlayerBehavior>();
-        chaseBehaviors.Add(new ChasePlayerBehavior());
-
-        Console.WriteLine($"random behaviors: {randomBehaviors.Count}");
-        Console.WriteLine($"chase behaviors: {chaseBehaviors.Count}");
-        Console.WriteLine($"first random: {randomBehaviors.NameAt(0)}");
-        Console.WriteLine($"first chase: {chaseBehaviors.NameAt(0)}");
-        Console.WriteLine($"RandomWalkBehavior in random list: {randomBehaviors.CountOf<RandomWalkBehavior>()}");
-        Console.WriteLine($"ChasePlayerBehavior in random list: {randomBehaviors.CountOf<ChasePlayerBehavior>()}");
-
-        PauseIfInteractive();
-    }
     private static void RunGame()
     {
         Console.WriteLine("\n=== game ===");
