@@ -154,7 +154,31 @@ namespace {
                   std::ostream_iterator<std::string>(std::cout, "\n"));
     }
 
+    void demoCaptures(const std::shared_ptr<rl::World>& world) {
+        std::cout << "\n=== captures ===\n";
+
+        int counter = 1;
+        auto byValue = [counter]() { return counter; };
+        auto byReference = [&counter]() { return counter; };
+        counter = 42;
+        std::cout << "capture by value: " << byValue() << ", by reference: " << byReference() << "\n";
+
+        auto heroSpawned = world->spawnActor<rl::PlayerCharacter>("CaptureHero", rl::Position(5, 4), "@");
+        auto skeletonSpawned = world->spawnActor<rl::Skeleton>("CaptureSkeleton", rl::Position(18, 4), "S");
+        auto hero = heroSpawned.lock();
+        auto skeleton = skeletonSpawned.lock();
+
+        std::vector<std::string> descriptions = world->describeActors();
+        std::cout << "actors described with [this]:\n";
+        std::copy(descriptions.begin(), descriptions.end(),
+                  std::ostream_iterator<std::string>(std::cout, "\n"));
+
+        world->destroyActor(hero.get());
+        world->destroyActor(skeleton.get());
+    }
+
 }
+
 
 
 
@@ -186,6 +210,10 @@ int main(int argc, char* argv[]) {
     system("cls");
     demoVariant();
     pauseBetweenDemos("see captures");
+
+    system("cls");
+    demoCaptures(gameWorld);
+    pauseBetweenDemos("see function field");
 
     if (g_demoOnly) {
         return 0;

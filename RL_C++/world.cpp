@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 
 namespace rl {
 
@@ -187,6 +188,20 @@ namespace rl {
 
     const std::map<std::string, int>& World::getLootPrices() const {
         return m_lootPrices;
+    }
+
+    std::vector<std::string> World::describeActors() const {
+        std::vector<std::string> descriptions;
+        descriptions.reserve(m_actors.size());
+
+        std::transform(m_actors.begin(), m_actors.end(), std::back_inserter(descriptions),
+            [this](const std::shared_ptr<Actor>& actor) {
+                Position pos = actor->getActorLocation();
+                return actor->getActorName() + " at (" + std::to_string(pos.x) + ", " +
+                       std::to_string(pos.y) + ") tile=" + getTileAt(pos);
+            });
+
+        return descriptions;
     }
 
     int World::getWidth() const { return m_mapWidth; }

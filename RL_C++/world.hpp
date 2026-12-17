@@ -58,6 +58,7 @@ namespace rl {
         const std::list<std::string>& getTurnLog() const;
         int getLootPrice(const std::string& item) const;
         const std::map<std::string, int>& getLootPrices() const;
+        std::vector<std::string> describeActors() const;
 
         std::shared_ptr<Actor> findActor(const std::string& name) const;
         std::shared_ptr<Actor> findActor(Position position) const;
