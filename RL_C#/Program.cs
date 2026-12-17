@@ -22,6 +22,7 @@ public static class Program
         DemoVariant();
         DemoCaptures();
         DemoFunctionField();
+        DemoGenericMethod();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -206,6 +207,19 @@ public static class Program
 
         skeleton.SetBehavior(s => $"{s.Name} flees with {s.GetLoot()}");
         Console.WriteLine($"behavior: {skeleton.Act()}");
+
+        PauseIfInteractive();
+    }
+    private static void DemoGenericMethod()
+    {
+        ClearScreen();
+        Console.WriteLine("=== generic local function instead of generic lambda ===");
+
+        static string DescribeLocal<TValue>(TValue value) => $"value: {value}";
+
+        Console.WriteLine(DescribeLocal(7));
+        Console.WriteLine(DescribeLocal("loot"));
+        Console.WriteLine(DescribeLocal(new Skeleton("GenericSkeleton", new Position(0, 0), null, 'S', new List<string> { "gold" })));
 
         PauseIfInteractive();
     }
