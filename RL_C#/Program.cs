@@ -20,6 +20,7 @@ public static class Program
         DemoContainers();
         DemoAlgorithms();
         DemoVariant();
+        DemoCaptures();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -167,6 +168,29 @@ public static class Program
         {
             Console.WriteLine(description);
         }
+
+        PauseIfInteractive();
+    }
+    private static void DemoCaptures()
+    {
+        ClearScreen();
+        Console.WriteLine("=== captures ===");
+
+        int counter = 1;
+        Func<int> readCounter = () => counter;
+        counter = 42;
+        Console.WriteLine($"captured variable after change: {readCounter()}");
+
+        int saved = 1;
+        Func<int> byValueCopy = () => saved;
+        counter = 100;
+        Console.WriteLine($"saved copy: {byValueCopy()}, captured variable: {readCounter()}");
+
+        var world = new World();
+        world.SpawnActor(w => new PlayerCharacter("CaptureHero", new Position(5, 4), w, '@'));
+        world.SpawnActor(w => new Skeleton("CaptureSkeleton", new Position(18, 4), w, 'S'));
+        Console.WriteLine("actors described with implicit [this]:");
+        Console.WriteLine(string.Join("\n", world.DescribeActors()));
 
         PauseIfInteractive();
     }

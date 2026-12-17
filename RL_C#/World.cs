@@ -105,6 +105,9 @@ public class World
     private bool IsInsideMap(Position position) =>
         position.X >= 0 && position.X < mapWidth && position.Y >= 0 && position.Y < mapHeight;
 
+    public IReadOnlyList<string> DescribeActors() =>
+        actors.Select(actor => $"{actor.Name} at {actor.Location} tile={GetTile(actor.Location)}").ToList();
+
     private Actor? GetActorAt(Position position) =>
         actors.FirstOrDefault(actor => actor.Location.X == position.X && actor.Location.Y == position.Y);
 }
