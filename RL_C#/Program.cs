@@ -18,6 +18,7 @@ public static class Program
         }
 
         DemoContainers();
+        DemoAlgorithms();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -95,6 +96,52 @@ public static class Program
         PauseIfInteractive();
     }
 
+    private static void DemoAlgorithms()
+    {
+        ClearScreen();
+        Console.WriteLine("=== algorithms (LINQ) ===");
+
+        var skeletons = new List<Skeleton>
+        {
+            new Skeleton("Alpha", new Position(0, 0), null, 'S', new List<string> { "bone" }),
+            new Skeleton("Beta", new Position(1, 0), null, 'S', new List<string> { "gold" }),
+            new Skeleton("Gamma", new Position(2, 0), null, 'S', new List<string> { "bone gold" }),
+            new Skeleton("Delta", new Position(3, 0), null, 'S', new List<string> { "gem" })
+        };
+
+        Skeleton minBy = skeletons.MinBy(skeleton => skeleton.InventoryNumber)!;
+        Skeleton maxBy = skeletons.MaxBy(skeleton => skeleton.GetLoot().Length)!;
+        int minInventory = skeletons.Min(skeleton => skeleton.InventoryNumber);
+        int maxLootLength = skeletons.Max(skeleton => skeleton.GetLoot().Length);
+
+        Console.WriteLine($"Min/MinBy inventory: {minBy.Name} #{minBy.InventoryNumber} (min={minInventory})");
+        Console.WriteLine($"Max/MaxBy loot length: {maxBy.Name} ({maxLootLength})");
+
+        var names = skeletons.Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"IndexOf Gamma: {names.IndexOf("Gamma")}, Contains Delta: {names.Contains("Delta")}");
+
+        var goldSkeleton = skeletons.FirstOrDefault(skeleton => skeleton.HasLoot("gold"));
+        Console.WriteLine($"FirstOrDefault loot gold: {(goldSkeleton is null ? "not found" : goldSkeleton.Name)}");
+
+        var goldenNames = skeletons.Where(skeleton => skeleton.HasLoot("gold")).Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"Where/Select/ToList for gold: {string.Join(", ", goldenNames)}");
+
+        var removable = new List<string> { "bone", "gold", "gem", "gold" };
+        removable.RemoveAll(item => item == "gold");
+        Console.WriteLine($"after RemoveAll(gold): {string.Join(", ", removable)}");
+
+        var sorted = new List<Skeleton>(skeletons);
+        sorted.Sort((a, b) => string.Compare(a.GetLoot(), b.GetLoot(), StringComparison.Ordinal));
+        Console.WriteLine($"Sort by loot: {string.Join(", ", sorted.Select(skeleton => $"{skeleton.Name}:{skeleton.GetLoot()}"))}");
+
+        var orderedByLoot = skeletons.OrderBy(skeleton => skeleton.GetLoot()).Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"OrderBy loot: {string.Join(", ", orderedByLoot)}");
+
+        bool anyGem = skeletons.Any(skeleton => skeleton.HasLoot("gem"));
+        Console.WriteLine($"Any gem: {anyGem}");
+
+        PauseIfInteractive();
+    }
     private static void RunGame()
     {
         Console.WriteLine("\n=== game ===");
