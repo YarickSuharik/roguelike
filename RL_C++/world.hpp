@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include "position.hpp"
 #include "cell_content.hpp"
+#include <list>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -20,6 +22,8 @@ namespace rl {
         int m_mapHeight;
         std::weak_ptr<Camera> m_cameraContext;
         std::weak_ptr<PlayerCharacter> m_playerCharacter;
+        std::list<std::string> m_turnLog;
+        std::map<std::string, int> m_lootPrices;
 
         void clearWorldData();
         std::shared_ptr<Actor> getActorAt(Position pos) const;
@@ -49,6 +53,11 @@ namespace rl {
         int getWidth() const;
         int getHeight() const;
         std::string getTileAt(Position pos) const;
+
+        void logTurn(const std::string& event);
+        const std::list<std::string>& getTurnLog() const;
+        int getLootPrice(const std::string& item) const;
+        const std::map<std::string, int>& getLootPrices() const;
 
         std::shared_ptr<Actor> findActor(const std::string& name) const;
         std::shared_ptr<Actor> findActor(Position position) const;

@@ -8,8 +8,10 @@ namespace rl {
 
     namespace {
         const int DIRECTION_COUNT = 8;
-        const int DIRECTION_DX[DIRECTION_COUNT] = { -1, 0, 1, -1, 1, -1, 0, 1 };
-        const int DIRECTION_DY[DIRECTION_COUNT] = { -1, -1, -1, 0, 0, 1, 1, 1 };
+        const std::array<Position, DIRECTION_COUNT> DIRECTIONS = {
+            Position(-1, -1), Position(0, -1), Position(1, -1), Position(-1, 0),
+            Position(1, 0), Position(-1, 1), Position(0, 1), Position(1, 1)
+        };
 
         std::mt19937& randomGenerator() {
             static std::mt19937 generator(std::random_device{}());
@@ -34,7 +36,7 @@ namespace rl {
         std::shuffle(directions.begin(), directions.end(), randomGenerator());
 
         for (int direction : directions) {
-            if (character.moveRelative(DIRECTION_DX[direction], DIRECTION_DY[direction])) {
+            if (character.moveRelative(DIRECTIONS[direction].x, DIRECTIONS[direction].y)) {
                 return true;
             }
         }

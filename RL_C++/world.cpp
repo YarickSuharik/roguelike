@@ -9,7 +9,8 @@
 namespace rl {
 
     World::World()
-        : m_mapWidth(0), m_mapHeight(0) {}
+        : m_mapWidth(0), m_mapHeight(0),
+          m_lootPrices{ {"bone", 1}, {"gold", 10}, {"gem", 50} } {}
 
     World::~World() {
         clearWorldData();
@@ -169,6 +170,23 @@ namespace rl {
             return " ";
         }
         return m_tileMap[pos.y * m_mapWidth + pos.x];
+    }
+
+    void World::logTurn(const std::string& event) {
+        m_turnLog.push_back(event);
+    }
+
+    const std::list<std::string>& World::getTurnLog() const {
+        return m_turnLog;
+    }
+
+    int World::getLootPrice(const std::string& item) const {
+        auto it = m_lootPrices.find(item);
+        return it != m_lootPrices.end() ? it->second : 0;
+    }
+
+    const std::map<std::string, int>& World::getLootPrices() const {
+        return m_lootPrices;
     }
 
     int World::getWidth() const { return m_mapWidth; }

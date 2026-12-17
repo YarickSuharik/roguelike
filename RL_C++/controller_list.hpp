@@ -2,6 +2,7 @@
 #include <concepts>
 #include <cstddef>
 #include <memory>
+#include <span>
 #include <utility>
 #include <vector>
 #include "base_controller.hpp"
@@ -17,6 +18,7 @@ namespace rl {
         void add(std::unique_ptr<T> controller);
         std::size_t size() const;
         const T* at(std::size_t index) const;
+        std::span<const std::unique_ptr<T>> items() const;
 
         template <typename U>
         std::size_t countOf() const;
@@ -37,6 +39,11 @@ namespace rl {
     template <std::derived_from<BaseController> T>
     const T* ControllerList<T>::at(std::size_t index) const {
         return index < m_controllers.size() ? m_controllers[index].get() : nullptr;
+    }
+
+    template <std::derived_from<BaseController> T>
+    std::span<const std::unique_ptr<T>> ControllerList<T>::items() const {
+        return m_controllers;
     }
 
     // U задаётся явно при вызове, например list.countOf<AIController>()
