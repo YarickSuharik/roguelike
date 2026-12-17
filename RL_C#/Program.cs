@@ -19,6 +19,7 @@ public static class Program
 
         DemoContainers();
         DemoAlgorithms();
+        DemoVariant();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -139,6 +140,33 @@ public static class Program
 
         bool anyGem = skeletons.Any(skeleton => skeleton.HasLoot("gem"));
         Console.WriteLine($"Any gem: {anyGem}");
+
+        PauseIfInteractive();
+    }
+    private static string DescribeDrop(LootDrop drop) => drop switch
+    {
+        ItemDrop item => $"item: {item.Name}",
+        GoldDrop gold => $"gold: {gold.Amount}",
+        _ => "unknown"
+    };
+
+    private static void DemoVariant()
+    {
+        ClearScreen();
+        Console.WriteLine("=== variant analog: records and switch ===");
+
+        var drops = new List<LootDrop>
+        {
+            new ItemDrop("bone"),
+            new GoldDrop(25),
+            new ItemDrop("gem"),
+            new GoldDrop(10)
+        };
+
+        foreach (string description in drops.Select(DescribeDrop))
+        {
+            Console.WriteLine(description);
+        }
 
         PauseIfInteractive();
     }
