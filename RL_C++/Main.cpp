@@ -20,6 +20,7 @@
 #include "player_controller.hpp"
 #include "camera.hpp"
 #include "position.hpp"
+#include "loot_drop.hpp"
 
 namespace {
 
@@ -141,7 +142,20 @@ namespace {
         std::cout << "any_of gem: " << std::boolalpha << anyGem << "\n";
     }
 
+    void demoVariant() {
+        std::cout << "\n=== variant ===\n";
+
+        std::vector<rl::LootDrop> drops = { std::string("bone"), 25, std::string("gem"), 10 };
+        std::vector<std::string> descriptions;
+        std::transform(drops.begin(), drops.end(), std::back_inserter(descriptions),
+            [](const rl::LootDrop& drop) { return rl::describeLootDrop(drop); });
+
+        std::copy(descriptions.begin(), descriptions.end(),
+                  std::ostream_iterator<std::string>(std::cout, "\n"));
+    }
+
 }
+
 
 
 int main(int argc, char* argv[]) {
@@ -168,6 +182,10 @@ int main(int argc, char* argv[]) {
     system("cls");
     demoAlgorithms();
     pauseBetweenDemos("see variant");
+
+    system("cls");
+    demoVariant();
+    pauseBetweenDemos("see captures");
 
     if (g_demoOnly) {
         return 0;
