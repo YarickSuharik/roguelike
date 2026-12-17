@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "character.hpp"
 #include <compare>
+#include <functional>
 #include <iosfwd>
 #include <memory>
 #include <string>
@@ -13,6 +14,7 @@ namespace rl {
 
         std::shared_ptr<std::string> m_loot;
         int m_inventoryNumber;
+        std::function<std::string(const Skeleton&)> m_behavior;
 
     public:
         Skeleton();
@@ -36,6 +38,9 @@ namespace rl {
         void addLoot(const std::string& item);
         void takeLootFrom(const Skeleton& source);
         void shareLootWith(Skeleton& other) const;
+
+        void setBehavior(std::function<std::string(const Skeleton&)> behavior);
+        std::string act() const;
 
         bool operator==(const Skeleton& other) const;
         std::strong_ordering operator<=>(const Skeleton& other) const;

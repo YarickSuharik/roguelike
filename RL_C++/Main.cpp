@@ -177,7 +177,23 @@ namespace {
         world->destroyActor(skeleton.get());
     }
 
+    void demoFunctionField() {
+        std::cout << "\n=== std::function field ===\n";
+
+        rl::Skeleton skeleton("FuncSkeleton", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
+        skeleton.setBehavior([](const rl::Skeleton& s) {
+            return s.getActorName() + " guards " + s.getLoot();
+        });
+        std::cout << "behavior: " << skeleton.act() << "\n";
+
+        skeleton.setBehavior([](const rl::Skeleton& s) {
+            return s.getActorName() + " flees with " + s.getLoot();
+        });
+        std::cout << "behavior: " << skeleton.act() << "\n";
+    }
+
 }
+
 
 
 
@@ -214,6 +230,10 @@ int main(int argc, char* argv[]) {
     system("cls");
     demoCaptures(gameWorld);
     pauseBetweenDemos("see function field");
+
+    system("cls");
+    demoFunctionField();
+    pauseBetweenDemos("see generic lambda");
 
     if (g_demoOnly) {
         return 0;
