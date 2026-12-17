@@ -21,6 +21,7 @@ public static class Program
         DemoAlgorithms();
         DemoVariant();
         DemoCaptures();
+        DemoFunctionField();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -191,6 +192,20 @@ public static class Program
         world.SpawnActor(w => new Skeleton("CaptureSkeleton", new Position(18, 4), w, 'S'));
         Console.WriteLine("actors described with implicit [this]:");
         Console.WriteLine(string.Join("\n", world.DescribeActors()));
+
+        PauseIfInteractive();
+    }
+    private static void DemoFunctionField()
+    {
+        ClearScreen();
+        Console.WriteLine("=== Func field ===");
+
+        var skeleton = new Skeleton("FuncSkeleton", new Position(0, 0), null, 'S', new List<string> { "gold" });
+        skeleton.SetBehavior(s => $"{s.Name} guards {s.GetLoot()}");
+        Console.WriteLine($"behavior: {skeleton.Act()}");
+
+        skeleton.SetBehavior(s => $"{s.Name} flees with {s.GetLoot()}");
+        Console.WriteLine($"behavior: {skeleton.Act()}");
 
         PauseIfInteractive();
     }
