@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <memory>
@@ -50,15 +51,10 @@ namespace rl {
     template <std::derived_from<BaseController> T>
     template <typename U>
     std::size_t ControllerList<T>::countOf() const {
-        std::size_t count = 0;
-
-        for (const auto& controller : m_controllers) {
-            if (dynamic_cast<const U*>(controller.get()) != nullptr) {
-                ++count;
-            }
-        }
-
-        return count;
+        return std::count_if(m_controllers.begin(), m_controllers.end(),
+            [](const std::unique_ptr<T>& controller) {
+                return dynamic_cast<const U*>(controller.get()) != nullptr;
+            });
     }
 
 }

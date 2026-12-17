@@ -2,6 +2,7 @@
 #include "character.hpp"
 #include <algorithm>
 #include <array>
+#include <numeric>
 #include <random>
 
 namespace rl {
@@ -28,20 +29,16 @@ namespace rl {
     }
 
     bool RandomWalkBehavior::makeStep(Character& character) {
-        std::array<int, DIRECTION_COUNT> directions;
-        for (int i = 0; i < DIRECTION_COUNT; ++i) {
-            directions[i] = i;
-        }
-
+        std::array<int, DIRECTION_COUNT> directions{};
+        std::iota(directions.begin(), directions.end(), 0);
         std::shuffle(directions.begin(), directions.end(), randomGenerator());
 
-        for (int direction : directions) {
-            if (character.moveRelative(DIRECTIONS[direction].x, DIRECTIONS[direction].y)) {
-                return true;
-            }
-        }
+        auto moved = std::find_if(directions.begin(), directions.end(),
+            [&character](int direction) {
+                return character.moveRelative(DIRECTIONS[direction].x, DIRECTIONS[direction].y);
+            });
 
-        return false;
+        return moved != directions.end();
     }
 
     std::unique_ptr<IMoveBehavior> RandomWalkBehavior::clone() const {
