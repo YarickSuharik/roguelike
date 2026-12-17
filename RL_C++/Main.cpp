@@ -192,7 +192,27 @@ namespace {
         std::cout << "behavior: " << skeleton.act() << "\n";
     }
 
+    void demoGenericLambda() {
+        std::cout << "\n=== generic lambda ===\n";
+
+        auto printValue = [](const auto& value) {
+            std::cout << "value: " << value << "\n";
+        };
+
+        printValue(7);
+        printValue(std::string("loot"));
+
+        rl::Skeleton skeleton("GenericSkeleton", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
+        printValue(skeleton);
+
+        auto containerSize = [](const auto& container) { return container.size(); };
+        std::array<int, 2> tinyArray = { 1, 2 };
+        std::vector<int> larger = { 1, 2, 3 };
+        std::cout << "array size: " << containerSize(tinyArray) << ", vector size: " << containerSize(larger) << "\n";
+    }
+
 }
+
 
 
 
@@ -235,12 +255,13 @@ int main(int argc, char* argv[]) {
     demoFunctionField();
     pauseBetweenDemos("see generic lambda");
 
+    system("cls");
+    demoGenericLambda();
+    pauseBetweenDemos("start the game");
+
     if (g_demoOnly) {
         return 0;
     }
-
-    std::cout << "\nPress any key to start the game.\n";
-    _getch();
 
     std::weak_ptr<rl::PlayerCharacter> player =
         gameWorld->spawnActor<rl::PlayerCharacter>("Hero", rl::Position(5, 4), "@");
