@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-18T00:00:00.000Z" agent="DSH" version="32.8.8" type="device">
+  <diagram id="use-case" name="Use case">
+    <mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="c2" value="Консольная ролевая игра (Roguelike)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=16;fillColor=none;strokeWidth=2;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="200" y="40" width="1260" height="1010" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="Игрок" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=14;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="50" y="400" width="40" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="Подготовиться к забегу" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="260" y="100" width="260" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;fontSize=12;" edge="1" parent="1" source="c3" target="c4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="120" y="405"/>
+              <mxPoint x="120" y="135"/>
+              <mxPoint x="230" y="135"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c6" value="Исследовать уровень" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="260" y="230" width="260" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;fontSize=12;" edge="1" parent="1" source="c3" target="c6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="136" y="415"/>
+              <mxPoint x="136" y="265"/>
+              <mxPoint x="230" y="265"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c8" value="Сразиться с врагом" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="260" y="360" width="260" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;fontSize=12;" edge="1" parent="1" source="c3" target="c8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="152" y="425"/>
+              <mxPoint x="152" y="395"/>
+              <mxPoint x="230" y="395"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c10" value="Эвакуироваться с уровня" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="260" y="490" width="260" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;fontSize=12;" edge="1" parent="1" source="c3" target="c10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="136" y="445"/>
+              <mxPoint x="136" y="525"/>
+              <mxPoint x="230" y="525"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c12" value="Собрать лут" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="260" y="620" width="260" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;fontSize=12;" edge="1" parent="1" source="c3" target="c12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="120" y="455"/>
+              <mxPoint x="120" y="655"/>
+              <mxPoint x="230" y="655"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c14" value="UC-01 — предусловие забега:&lt;br&gt;без подготовки игра не начинается." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=12;align=left;verticalAlign=top;spacingLeft=5;spacingRight=5;spacingTop=4;fontSize=11;fontFamily=Times New Roman;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="230" y="172" width="400" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="c15" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=none;" edge="1" parent="1" source="c14" target="c4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c16" value="Применить периодические&lt;br&gt;эффекты" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="720" y="285" width="300" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="c17" value="«include»" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=open;endSize=12;fontSize=12;" edge="1" parent="1" source="c6" target="c16">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c18" value="«include»" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=open;endSize=12;fontSize=12;" edge="1" parent="1" source="c8" target="c16">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c19" value="Исследовать комнату" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="90" width="270" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c20" value="Активировать артефакт" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="360" width="270" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c21" value="Потерять персонажа" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontFamily=Times New Roman;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="640" width="270" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c22" value="«extend»" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=open;endSize=12;fontSize=12;" edge="1" parent="1" source="c19" target="c6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c23" value="«extend»" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=open;endSize=12;fontSize=12;" edge="1" parent="1" source="c20" target="c8">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c24" value="«extend»" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=open;endSize=12;fontSize=12;" edge="1" parent="1" source="c21" target="c8">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c25" value="condition: {игрок достиг прохода&lt;br&gt;и условие входа выполнено}&lt;br&gt;extension point: проход в комнату" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=6;fontSize=12;fontFamily=Times New Roman;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="180" width="330" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="c26" value="condition: {в инвентаре есть&lt;br&gt;перезаряжаемый артефакт,&lt;br&gt;счётчик ходов = 0}&lt;br&gt;extension point: боевые действия" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=6;fontSize=12;fontFamily=Times New Roman;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="445" width="330" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="c27" value="condition: {здоровье персонажа &amp;lt;= 0}&lt;br&gt;extension point: окончание боя" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=6;fontSize=12;fontFamily=Times New Roman;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="725" width="330" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="c28" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=none;" edge="1" parent="1" source="c25" target="c19">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c29" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=none;" edge="1" parent="1" source="c26" target="c20">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c30" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=none;" edge="1" parent="1" source="c27" target="c21">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c31" value="Единственный первичный актёр: игра одиночная, без сети и таблиц лидеров;&lt;br&gt;враги, сундуки, комнаты и общее хранилище — части системы." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=10;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fontFamily=Times New Roman;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="230" y="900" width="650" height="55" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
