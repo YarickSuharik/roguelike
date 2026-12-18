@@ -3,12 +3,31 @@
 #include "item_factory.hpp"
 #include "player_character.hpp"
 #include <utility>
+#include <random>
 
 namespace rl {
 
     Enemy::Enemy(std::string name, Position startPos, const std::weak_ptr<World>& worldContext, std::string symbol)
         : Character(std::move(name), startPos, worldContext, std::move(symbol)) {
         fillWithRandomItems(getInventory());
+
+        static std::mt19937 generator(std::random_device{}());
+        std::uniform_int_distribution<int> chance(0, 99);
+
+        while (!getInventory().getItems().empty()) {
+            if (chance(generator) >= 25) {
+                break;
+            }
+
+            std::uniform_int_distribution<std::size_t> indexDistribution(
+                0,
+                getInventory().getItems().size() - 1
+            );
+
+            if (!equipItem(indexDistribution(generator))) {
+                break;
+            }
+        }
     }
 
     Enemy::~Enemy() noexcept = default;

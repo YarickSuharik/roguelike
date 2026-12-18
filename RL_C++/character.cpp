@@ -60,6 +60,10 @@ namespace rl {
         return m_escapeChance;
     }
 
+    int Character::getSteps() const {
+        return m_steps;
+    }
+
     void Character::setHp(float hp) {
         m_hp = std::clamp(hp, 0.0f, static_cast<float>(m_maxHp));
     }
@@ -80,6 +84,10 @@ namespace rl {
         m_escapeChance = std::clamp(chance, 0, 100);
     }
 
+    void Character::setSteps(int steps) {
+        m_steps = std::max(1, steps);
+    }
+
     float Character::dealDamage(Character& target) {
         float damage = std::max(0.0f, static_cast<float>(m_damage) *
                                          (1.0f - static_cast<float>(target.getArmor()) / 100.0f));
@@ -89,6 +97,52 @@ namespace rl {
 
     void Character::dealHeal() {
         setHp(getHp() + static_cast<float>(m_hpRegen));
+    }
+
+    void Character::addItemBonuses(const Equipment& equipment) {
+        m_maxHp = std::max(1, m_maxHp + equipment.getMaxHpBonus());
+        m_hpRegen += equipment.getHpRegenBonus();
+        m_damage += equipment.getDamageBonus();
+        m_armor = std::clamp(m_armor + equipment.getArmorBonus(), 0, 100);
+        m_actionPoints += equipment.getActionPointsBonus();
+        m_escapeChance = std::clamp(m_escapeChance + equipment.getEscapeChanceBonus(), 0, 100);
+        m_steps = std::max(1, m_steps + equipment.getStepsBonus());
+        setHp(m_hp);
+    }
+
+    void Character::removeItemBonuses(const Equipment& equipment) {
+        m_maxHp = std::max(1, m_maxHp - equipment.getMaxHpBonus());
+        m_hpRegen -= equipment.getHpRegenBonus();
+        m_damage -= equipment.getDamageBonus();
+        m_armor = std::clamp(m_armor - equipment.getArmorBonus(), 0, 100);
+        m_actionPoints -= equipment.getActionPointsBonus();
+        m_escapeChance = std::clamp(m_escapeChance - equipment.getEscapeChanceBonus(), 0, 100);
+        m_steps = std::max(1, m_steps - equipment.getStepsBonus());
+        setHp(m_hp);
+    }
+
+    bool Character::equipItem(std::size_t index) {
+        return m_inventory.equipItem(index, *this);
+    }
+
+    bool Character::unequipWeapon() {
+        return m_inventory.unequipWeapon(*this);
+    }
+
+    bool Character::unequipArmor() {
+        return m_inventory.unequipArmor(*this);
+    }
+
+    bool Character::unequipArtifact(std::size_t index) {
+        return m_inventory.unequipArtifact(index, *this);
+    }
+
+    bool Character::canEquipItem(std::size_t index) const {
+        return m_inventory.canEquipItem(index);
+    }
+
+    bool Character::isDead() const {
+        return false;
     }
 
     bool Character::moveRelative(int dx, int dy) {

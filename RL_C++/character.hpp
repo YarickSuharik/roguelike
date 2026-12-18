@@ -21,6 +21,7 @@ namespace rl {
         int m_armor = 0;
         int m_actionPoints = 1;
         int m_escapeChance = 20;
+        int m_steps = 1;
 
     public:
         Character(std::string name, Position startPos, const std::weak_ptr<World>& worldContext, std::string symbol);
@@ -39,15 +40,28 @@ namespace rl {
         int getArmor() const;
         int getActionPoints() const;
         int getEscapeChance() const;
+        int getSteps() const;
 
         void setHp(float hp);
         void setDamage(int damage);
         void setArmor(int armor);
         void setActionPoints(int actionPoints);
         void setEscapeChance(int chance);
+        void setSteps(int steps);
 
         float dealDamage(Character& target);
         void dealHeal();
+
+        void addItemBonuses(const Equipment& equipment);
+        void removeItemBonuses(const Equipment& equipment);
+
+        bool equipItem(std::size_t index);
+        bool unequipWeapon();
+        bool unequipArmor();
+        bool unequipArtifact(std::size_t index);
+        bool canEquipItem(std::size_t index) const;
+
+        virtual bool isDead() const;
 
         bool moveRelative(int dx, int dy);
     };

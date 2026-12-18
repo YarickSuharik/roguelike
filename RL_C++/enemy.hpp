@@ -16,7 +16,7 @@ namespace rl {
         bool onCollisionEvent(Actor* other) override;
         virtual std::string getArtFileName() const;
 
-        bool isDead() const;
+        bool isDead() const override;
         void kill();
         int getAggressionRadius() const;
         void setAggressionRadius(int radius);

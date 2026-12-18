@@ -14,7 +14,7 @@ namespace rl {
         virtual void onSpawned() override;
         bool onCollisionEvent(Actor* other) override;
 
-        bool isDead() const;
+        bool isDead() const override;
         void die();
     };
 

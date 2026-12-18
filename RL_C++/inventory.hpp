@@ -10,6 +10,8 @@
 
 namespace rl {
 
+    class Character;
+
     class Inventory {
     private:
         std::unique_ptr<Weapon> m_weapon;
@@ -29,6 +31,12 @@ namespace rl {
         const Armor* getArmor() const;
         const Artifact* getArtifact(std::size_t index) const;
         const std::vector<std::unique_ptr<Item>>& getItems() const;
+
+        bool canEquipItem(std::size_t index) const;
+        bool equipItem(std::size_t index, Character& owner);
+        bool unequipWeapon(Character& owner);
+        bool unequipArmor(Character& owner);
+        bool unequipArtifact(std::size_t index, Character& owner);
     };
 
 }

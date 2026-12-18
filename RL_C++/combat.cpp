@@ -137,9 +137,16 @@ namespace rl {
                 std::cout << "\n";
             }
             std::cout << "\n\n";
-            std::cout << "Enemy HP: " << enemy.getHp() << "/" << enemy.getMaxHp()
-                      << "   Player HP: " << player.getHp() << "/" << player.getMaxHp()
-                      << "   AP: " << player.getActionPoints() << "\n\n";
+            std::cout << "Player HP: " << player.getHp() << "/" << player.getMaxHp()
+                      << "  HP_regen: " << player.getHpRegen()
+                      << "  DMG: " << player.getDamage()
+                      << "  Armor: " << player.getArmor()
+                      << "  AP: " << player.getActionPoints() << "\n";
+            std::cout << "Enemy  HP: " << enemy.getHp() << "/" << enemy.getMaxHp()
+                      << "  HP_regen: " << enemy.getHpRegen()
+                      << "  DMG: " << enemy.getDamage()
+                      << "  Armor: " << enemy.getArmor()
+                      << "  AP: " << enemy.getActionPoints() << "\n\n";
             std::cout << selectionMarker(selected == 0) << " " << "1 Attack\n";
             std::cout << selectionMarker(selected == 1) << " " << "2 Escape ("
                       << player.getEscapeChance() << "%)\n";

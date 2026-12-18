@@ -20,6 +20,13 @@ namespace rl {
         enum class Key {
             Up,
             Down,
+            Enter,
+            One,
+            Two,
+            Three,
+            Four,
+            Five,
+            Six,
             Escape,
             Other
         };
@@ -35,6 +42,10 @@ namespace rl {
             }
 
             if (key == 27) return Key::Escape;
+            if (key == 13) return Key::Enter;
+            if (key >= '1' && key <= '6') {
+                return static_cast<Key>(static_cast<int>(Key::One) + (key - '1'));
+            }
             return Key::Other;
         }
 
@@ -56,6 +67,13 @@ namespace rl {
             const auto& items = inventory.getItems();
 
             std::system("cls");
+            std::cout << "HP: " << character.getHp() << "/" << character.getMaxHp()
+                      << "  HP_regen: " << character.getHpRegen()
+                      << "  DMG: " << character.getDamage()
+                      << "  Armor: " << character.getArmor()
+                      << "  AP: " << character.getActionPoints()
+                      << "  Escape: " << character.getEscapeChance() << "%"
+                      << "  Steps: " << character.getSteps() << "\n\n";
             printSlot(1, "Weapon", inventory.getWeapon());
             printSlot(2, "Armor", inventory.getArmor());
             printSlot(3, "Artifact", inventory.getArtifact(0));
@@ -68,6 +86,10 @@ namespace rl {
                 std::cout << "Storage is empty\n";
             }
             else {
+                if (selected >= items.size()) {
+                    selected = items.size() - 1;
+                }
+
                 if (selected < offset) {
                     offset = selected;
                 }
@@ -77,15 +99,30 @@ namespace rl {
 
                 std::size_t end = std::min(items.size(), offset + VISIBLE_ITEMS);
                 for (std::size_t i = offset; i < end; ++i) {
-                    std::cout << selectionMarker(i == selected) << " " << items[i]->getName() << "\n";
+                    std::cout << selectionMarker(i == selected, character.canEquipItem(i))
+                              << " " << items[i]->getName() << "\n";
                 }
             }
 
-            std::cout << "\nUp/Down - select, Esc - close\n";
+            std::cout << "\nUp/Down - select, Enter - equip, 1-6 - unequip, Esc - close\n";
 
             Key key = readKey();
             if (key == Key::Escape) {
                 break;
+            }
+
+            if (key == Key::One) {
+                character.unequipWeapon();
+                continue;
+            }
+            if (key == Key::Two) {
+                character.unequipArmor();
+                continue;
+            }
+            if (key == Key::Three || key == Key::Four || key == Key::Five || key == Key::Six) {
+                int artifactIndex = static_cast<int>(key) - static_cast<int>(Key::Three);
+                character.unequipArtifact(static_cast<std::size_t>(artifactIndex));
+                continue;
             }
 
             if (items.empty()) {
@@ -97,6 +134,9 @@ namespace rl {
             }
             else if (key == Key::Down) {
                 selected = (selected + 1) % items.size();
+            }
+            else if (key == Key::Enter) {
+                character.equipItem(selected);
             }
         }
 
