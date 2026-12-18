@@ -2,6 +2,7 @@
 #include "position.hpp"
 #include "cell_content.hpp"
 #include "character.hpp"
+#include "map_state.hpp"
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,20 +28,27 @@ namespace rl {
         std::weak_ptr<PlayerCharacter> m_playerCharacter;
         bool m_extracted = false;
         std::string m_currentMapFileName;
-        std::string m_returnMapFileName;
-        Position m_returnPosition;
+        std::string m_savedMainMapFileName;
+        Position m_returnPortalPosition;
+        std::shared_ptr<MapState> m_savedMainState;
+        Room* m_currentRoom = nullptr;
         bool m_inRoom = false;
         bool m_mapChanged = false;
         Room* m_pendingRoom = nullptr;
         Position m_pendingRoomDirection;
         bool m_pendingRoomExit = false;
+        Position m_pendingRoomExitDirection;
 
         void clearWorldData();
         std::shared_ptr<Actor> getActorAt(Position pos) const;
         void removeDeadActors();
         void processPendingRoomTransition();
         void enterRoom(Room& room, Position direction);
-        void exitRoom();
+        void exitRoom(Position direction);
+        std::shared_ptr<MapState> captureStateWithoutPlayer() const;
+        void applyState(const MapState& state);
+        void attachPlayer(const std::shared_ptr<PlayerCharacter>& player, Position position);
+        void precreateRoomStates();
 
     public:
         World();
@@ -57,7 +65,7 @@ namespace rl {
         void requestExtract();
         bool wasExtracted() const;
         void queueRoomEntry(Room& room, Position direction);
-        void queueRoomExit();
+        void queueRoomExit(Position direction);
 
         template <typename T>
         std::weak_ptr<T> spawnActor(const std::string& name, Position startPos, const std::string& symbol) {

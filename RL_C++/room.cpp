@@ -37,6 +37,14 @@ namespace rl {
         return m_returnRoom;
     }
 
+    void Room::setRoomState(std::shared_ptr<MapState> roomState) {
+        m_roomState = std::move(roomState);
+    }
+
+    std::shared_ptr<MapState> Room::getRoomState() const {
+        return m_roomState;
+    }
+
     bool Room::onCollisionEvent(Actor* other) {
         PlayerCharacter* player = dynamic_cast<PlayerCharacter*>(other);
         if (!player) {
@@ -54,7 +62,7 @@ namespace rl {
         int dy = (to.y > from.y) - (to.y < from.y);
 
         if (m_returnRoom) {
-            world->queueRoomExit();
+            world->queueRoomExit(Position(dx, dy));
         }
         else {
             world->queueRoomEntry(*this, Position(dx, dy));

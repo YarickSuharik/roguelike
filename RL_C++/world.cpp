@@ -90,13 +90,16 @@ namespace rl {
         m_playerCharacter.reset();
         m_extracted = false;
         m_currentMapFileName.clear();
-        m_returnMapFileName.clear();
-        m_returnPosition = Position();
+        m_savedMainMapFileName.clear();
+        m_returnPortalPosition = Position();
+        m_savedMainState.reset();
+        m_currentRoom = nullptr;
         m_inRoom = false;
         m_mapChanged = false;
         m_pendingRoom = nullptr;
         m_pendingRoomDirection = Position();
         m_pendingRoomExit = false;
+        m_pendingRoomExitDirection = Position();
         if (m_camera) {
             m_camera->setTrackedActor({});
         }
@@ -270,6 +273,10 @@ namespace rl {
         m_currentMapFileName = mapFileName;
         m_inRoom = asRoom;
 
+        if (!asRoom && spawnPlayer) {
+            precreateRoomStates();
+        }
+
         if (m_camera) {
             m_camera->setTrackedActor(m_playerCharacter);
             m_camera->refresh(*this);
@@ -377,14 +384,15 @@ namespace rl {
         m_pendingRoomDirection = direction;
     }
 
-    void World::queueRoomExit() {
+    void World::queueRoomExit(Position direction) {
         m_pendingRoomExit = true;
+        m_pendingRoomExitDirection = direction;
     }
 
     void World::processPendingRoomTransition() {
         if (m_pendingRoomExit) {
             m_pendingRoomExit = false;
-            exitRoom();
+            exitRoom(m_pendingRoomExitDirection);
             return;
         }
 
@@ -395,39 +403,125 @@ namespace rl {
         }
     }
 
+    std::shared_ptr<MapState> World::captureStateWithoutPlayer() const {
+        auto state = std::make_shared<MapState>();
+        state->tileMap = m_tileMap;
+        state->width = m_mapWidth;
+        state->height = m_mapHeight;
+
+        auto player = m_playerCharacter.lock();
+        for (const auto& actor : m_actors) {
+            if (actor.get() != player.get()) {
+                state->actors.push_back(actor);
+            }
+        }
+        for (const auto& character : m_characters) {
+            if (character.get() != player.get()) {
+                state->characters.push_back(character);
+            }
+        }
+
+        return state;
+    }
+
+    void World::applyState(const MapState& state) {
+        m_tileMap = state.tileMap;
+        m_mapWidth = state.width;
+        m_mapHeight = state.height;
+        m_actors = state.actors;
+        m_characters = state.characters;
+        m_playerCharacter.reset();
+        m_extracted = false;
+        if (m_camera) {
+            m_camera->setTrackedActor({});
+        }
+    }
+
+    void World::attachPlayer(const std::shared_ptr<PlayerCharacter>& player, Position position) {
+        if (!player) {
+            return;
+        }
+
+        if (!player->setActorLocation(position)) {
+            if (auto freePosition = findNearestFreePosition(position)) {
+                player->setActorLocation(*freePosition);
+            }
+        }
+
+        m_playerCharacter = player;
+        m_actors.push_back(player);
+        m_characters.push_back(player);
+
+        if (m_camera) {
+            m_camera->setTrackedActor(player);
+            m_camera->refresh(*this);
+        }
+    }
+
+    void World::precreateRoomStates() {
+        auto player = m_playerCharacter.lock();
+        if (!player) {
+            return;
+        }
+
+        auto mainState = captureStateWithoutPlayer();
+        std::string mainMapFile = m_currentMapFileName;
+        std::vector<std::shared_ptr<Room>> rooms;
+
+        for (const auto& actor : m_actors) {
+            auto room = std::dynamic_pointer_cast<Room>(actor);
+            if (room && !room->isReturnRoom()) {
+                rooms.push_back(room);
+            }
+        }
+
+        for (const auto& room : rooms) {
+            if (room->getRoomState()) {
+                continue;
+            }
+
+            std::string roomFile = room->getRoomFileName();
+            if (roomFile.empty()) {
+                roomFile = Room::randomRoomFileName();
+                room->setRoomFileName(roomFile);
+            }
+
+            if (!initializeMap(roomFile, true, false)) {
+                applyState(*mainState);
+                attachPlayer(player, player->getActorLocation());
+                m_currentMapFileName = mainMapFile;
+                m_inRoom = false;
+                continue;
+            }
+
+            room->setRoomState(captureStateWithoutPlayer());
+
+            applyState(*mainState);
+            attachPlayer(player, player->getActorLocation());
+            m_currentMapFileName = mainMapFile;
+            m_inRoom = false;
+        }
+    }
+
     void World::enterRoom(Room& room, Position direction) {
         auto player = m_playerCharacter.lock();
         if (!player) {
             return;
         }
 
-        std::string roomMap = room.getRoomFileName();
-        if (roomMap.empty()) {
-            roomMap = Room::randomRoomFileName();
-        }
-
-        std::string returnMap = m_currentMapFileName;
-        Position returnPosition(
-            room.getActorLocation().x + direction.x,
-            room.getActorLocation().y + direction.y
-        );
-
-        if (!initializeMap(roomMap, true, false)) {
-            initializeMap(returnMap, false, false);
-            m_playerCharacter = player;
-            m_actors.push_back(player);
-            m_characters.push_back(player);
-            if (m_camera) {
-                m_camera->setTrackedActor(player);
-                m_camera->refresh(*this);
-            }
-            m_mapChanged = true;
+        std::shared_ptr<MapState> roomState = room.getRoomState();
+        if (!roomState) {
             return;
         }
 
-        m_returnMapFileName = returnMap;
-        m_returnPosition = returnPosition;
+        m_savedMainState = captureStateWithoutPlayer();
+        m_savedMainMapFileName = m_currentMapFileName;
+        m_returnPortalPosition = room.getActorLocation();
+
+        applyState(*roomState);
+        m_currentRoom = &room;
         m_inRoom = true;
+        m_currentMapFileName = room.getRoomFileName();
 
         Position roomRPosition(
             m_mapWidth / 2,
@@ -441,54 +535,34 @@ namespace rl {
         }
 
         Position spawnPosition(roomRPosition.x + direction.x, roomRPosition.y + direction.y);
-        if (!player->setActorLocation(spawnPosition)) {
-            if (auto freePosition = findNearestFreePosition(spawnPosition)) {
-                player->setActorLocation(*freePosition);
-            }
-        }
-
-        m_playerCharacter = player;
-        m_actors.push_back(player);
-        m_characters.push_back(player);
-
-        if (m_camera) {
-            m_camera->setTrackedActor(player);
-            m_camera->refresh(*this);
-        }
+        attachPlayer(player, spawnPosition);
 
         m_mapChanged = true;
     }
 
-    void World::exitRoom() {
+    void World::exitRoom(Position direction) {
         auto player = m_playerCharacter.lock();
-        if (!player || m_returnMapFileName.empty()) {
+        if (!player || !m_currentRoom || !m_savedMainState) {
             return;
         }
 
-        std::string returnMap = m_returnMapFileName;
-        Position returnPosition = m_returnPosition;
+        m_currentRoom->setRoomState(captureStateWithoutPlayer());
 
-        if (!initializeMap(returnMap, false, false)) {
-            return;
-        }
+        Position returnPosition(
+            m_returnPortalPosition.x + direction.x,
+            m_returnPortalPosition.y + direction.y
+        );
+        std::string mainMapFile = m_savedMainMapFileName;
 
-        if (!player->setActorLocation(returnPosition)) {
-            if (auto freePosition = findNearestFreePosition(returnPosition)) {
-                player->setActorLocation(*freePosition);
-            }
-        }
-
-        m_playerCharacter = player;
-        m_actors.push_back(player);
-        m_characters.push_back(player);
-        m_returnMapFileName.clear();
-        m_returnPosition = Position();
+        applyState(*m_savedMainState);
+        m_savedMainState.reset();
+        m_currentRoom = nullptr;
+        m_savedMainMapFileName.clear();
+        m_returnPortalPosition = Position();
         m_inRoom = false;
+        m_currentMapFileName = mainMapFile;
 
-        if (m_camera) {
-            m_camera->setTrackedActor(player);
-            m_camera->refresh(*this);
-        }
+        attachPlayer(player, returnPosition);
 
         m_mapChanged = true;
     }
