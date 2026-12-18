@@ -360,7 +360,8 @@ namespace rl {
         queue.push_back(startIndex);
 
         static const Position DIRECTION_OFFSETS[] = {
-            Position(0, -1), Position(1, 0), Position(0, 1), Position(-1, 0)
+            Position(0, -1), Position(1, -1), Position(1, 0), Position(1, 1),
+            Position(0, 1), Position(-1, 1), Position(-1, 0), Position(-1, -1)
         };
 
         while (!queue.empty()) {
@@ -382,6 +383,14 @@ namespace rl {
                 int nextIndex = indexOf(next);
                 if (visited[static_cast<std::size_t>(nextIndex)] || isWall(next)) {
                     continue;
+                }
+
+                if (offset.x != 0 && offset.y != 0) {
+                    Position sideX(current.x + offset.x, current.y);
+                    Position sideY(current.x, current.y + offset.y);
+                    if (isWall(sideX) || isWall(sideY)) {
+                        continue;
+                    }
                 }
 
                 visited[static_cast<std::size_t>(nextIndex)] = 1;
