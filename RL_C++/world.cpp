@@ -2,6 +2,7 @@
 #include "actor.hpp"
 #include "base_controller.hpp"
 #include "camera.hpp"
+#include "chest.hpp"
 #include "enemy.hpp"
 #include "player_character.hpp"
 #include "skeleton.hpp"
@@ -157,6 +158,7 @@ namespace rl {
         );
         std::vector<Position> playerSpawns;
         std::vector<Position> skeletonSpawns;
+        std::vector<Position> chestSpawns;
 
         for (int y = 0; y < m_mapHeight; ++y) {
             const auto& currentLine = parsedLines[y];
@@ -175,6 +177,10 @@ namespace rl {
                     skeletonSpawns.emplace_back(x, y);
                     m_tileMap[y * m_mapWidth + x] = " ";
                 }
+                else if (symbol == "C") {
+                    chestSpawns.emplace_back(x, y);
+                    m_tileMap[y * m_mapWidth + x] = " ";
+                }
                 else {
                     m_tileMap[y * m_mapWidth + x] = symbol;
                 }
@@ -190,6 +196,10 @@ namespace rl {
 
         for (const Position& position : skeletonSpawns) {
             spawnActor<Skeleton>("Skeleton", position, "S");
+        }
+
+        for (const Position& position : chestSpawns) {
+            spawnActor<Chest>("Chest", position, "C");
         }
 
         if (m_camera) {
@@ -250,6 +260,12 @@ namespace rl {
                     m_camera->refresh(*this);
                 }
             }
+        }
+    }
+
+    void World::refreshCamera() {
+        if (m_camera) {
+            m_camera->refresh(*this);
         }
     }
 

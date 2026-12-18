@@ -23,6 +23,14 @@ namespace rl {
         return m_controller.get();
     }
 
+    Inventory& Character::getInventory() {
+        return m_inventory;
+    }
+
+    const Inventory& Character::getInventory() const {
+        return m_inventory;
+    }
+
     bool Character::moveRelative(int dx, int dy) {
         if (m_worldContext.expired()) {
             return false;

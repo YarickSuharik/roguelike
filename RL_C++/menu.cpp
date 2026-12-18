@@ -1,4 +1,5 @@
 #include "menu.hpp"
+#include "menu_marker.hpp"
 #include <Windows.h>
 #include <algorithm>
 #include <conio.h>
@@ -154,7 +155,7 @@ namespace rl {
     }
 
     void Menu::printMainMenuItem(std::size_t index, std::size_t selected, const std::string& label) const {
-        std::cout << (index == selected ? "[+] " : "[ ] ") << label << "\n";
+        std::cout << selectionMarker(index == selected) << " " << label << "\n";
     }
 
     void Menu::clearScreen() const {
@@ -216,7 +217,7 @@ namespace rl {
 
             for (std::size_t i = 0; i < maps.size(); ++i) {
                 const MapEntry& map = maps[i];
-                std::cout << (i == selected ? "[+] " : "[ ] ")
+                std::cout << selectionMarker(i == selected) << " "
                           << difficultyName(map.difficulty) << " - " << map.name << "\n";
             }
 

@@ -1,12 +1,15 @@
 #include "enemy.hpp"
 #include "combat.hpp"
+#include "item_factory.hpp"
 #include "player_character.hpp"
 #include <utility>
 
 namespace rl {
 
     Enemy::Enemy(std::string name, Position startPos, const std::weak_ptr<World>& worldContext, std::string symbol)
-        : Character(std::move(name), startPos, worldContext, std::move(symbol)) {}
+        : Character(std::move(name), startPos, worldContext, std::move(symbol)) {
+        fillWithRandomItems(getInventory());
+    }
 
     Enemy::~Enemy() noexcept = default;
 

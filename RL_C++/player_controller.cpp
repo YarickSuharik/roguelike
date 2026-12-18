@@ -1,5 +1,7 @@
 #include "player_controller.hpp"
 #include "character.hpp"
+#include "inventory_screen.hpp"
+#include "world.hpp"
 #include <Windows.h>
 #include <conio.h>
 
@@ -18,6 +20,13 @@ namespace rl {
             int dx = 0;
             int dy = 0;
             bool wantsToMove = false;
+
+            if (key == 'i' || key == 'I') {
+                if (auto world = character->getWorldContext().lock()) {
+                    InventoryScreen::show(*world, *character);
+                }
+                continue;
+            }
 
             switch (key) {
             case 'q': case 'Q': dx = -1; dy = -1; wantsToMove = true; break;

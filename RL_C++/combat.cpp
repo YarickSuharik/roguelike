@@ -1,5 +1,6 @@
 #include "combat.hpp"
 #include "enemy.hpp"
+#include "menu_marker.hpp"
 #include "player_character.hpp"
 #include <Windows.h>
 #include <conio.h>
@@ -127,8 +128,8 @@ namespace rl {
                 std::cout << "\n";
             }
             std::cout << "\n\n";
-            std::cout << (selected == 0 ? "[+] " : "[ ] ") << "1 Kill enemy\n";
-            std::cout << (selected == 1 ? "[+] " : "[ ] ") << "2 Die\n";
+            std::cout << selectionMarker(selected == 0) << " " << "1 Kill enemy\n";
+            std::cout << selectionMarker(selected == 1) << " " << "2 Die\n";
             std::cout << "\nUp/Down - select, Enter - confirm\n";
         }
 
@@ -143,7 +144,7 @@ namespace rl {
 
     }
 
-    CombatResult Combat::run(Enemy& enemy, PlayerCharacter&) {
+    CombatResult Combat::run(Enemy& enemy, PlayerCharacter& player) {
         std::string art = loadArt(enemy.getArtFileName());
         std::size_t selected = 0;
 
@@ -161,6 +162,7 @@ namespace rl {
             }
             else if (key == Key::Enter) {
                 if (selected == 0) {
+                    player.getInventory() + enemy.getInventory();
                     return CombatResult::EnemyDefeated;
                 }
 

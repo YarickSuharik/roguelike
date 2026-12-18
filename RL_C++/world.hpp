@@ -40,6 +40,7 @@ namespace rl {
         const std::vector<std::shared_ptr<Actor>>& getActors() const;
         const std::vector<std::shared_ptr<Character>>& getCharacters() const;
         void runGame();
+        void refreshCamera();
 
         template <typename T>
         std::weak_ptr<T> spawnActor(const std::string& name, Position startPos, const std::string& symbol) {
