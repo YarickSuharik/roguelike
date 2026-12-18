@@ -17,12 +17,12 @@ public static class Program
             // при перенаправленном выводе кодировку консоли задать нельзя
         }
 
-        DemoMultipleInheritance();
-        DemoBinding();
-        DemoBehaviorConfiguration();
-        DemoTypeCheck();
-        DemoExceptions();
-        DemoComparable();
+        DemoContainers();
+        DemoAlgorithms();
+        DemoVariant();
+        DemoCaptures();
+        DemoFunctionField();
+        DemoGenericMethod();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -70,212 +70,159 @@ public static class Program
         Console.ReadKey(intercept: true);
     }
 
-    private static void DemoMultipleInheritance()
+    private static void DemoContainers()
     {
         ClearScreen();
-        Console.WriteLine("=== multiple inheritance: BaseController + IConfigurable ===");
+        Console.WriteLine("=== containers ===");
 
-        var controller = new AIController();
-        BaseController baseController = controller;
-        IConfigurable configurable = controller;
+        string[] actions = { "move", "attack", "loot" };
+        Console.WriteLine($"array actions: {string.Join(", ", actions)}");
 
-        Console.WriteLine($"as BaseController: {baseController.Describe()}");
-        Console.WriteLine($"as IConfigurable: {configurable.BehaviorName}");
+        var controllers = new List<BaseController>
+        {
+            new PlayerController(),
+            new AIController()
+        };
+        Console.WriteLine($"List<BaseController>: {controllers.Count}, first: {controllers[0].Describe()}, second: {controllers[1].Describe()}");
 
-        BehaviorConfig.ApplyBehavior(configurable, BehaviorConfig.ChasePlayer);
-        Console.WriteLine($"after ApplyBehavior through interface: {baseController.Describe()}");
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoBinding()
-    {
-        ClearScreen();
-        Console.WriteLine("=== early and late binding ===");
-
-        var controller = new AIController();
-        BaseController baseController = controller;
-
-        Console.WriteLine($"non-virtual through base: {baseController.GetTypeName()}");
-        Console.WriteLine($"non-virtual through object: {controller.GetTypeName()}");
-        Console.WriteLine($"virtual through base: {baseController.Describe()}");
-        Console.WriteLine($"virtual through object: {controller.Describe()}");
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoBehaviorConfiguration()
-    {
-        ClearScreen();
-        Console.WriteLine("=== behavior configuration ===");
+        int[] steps = { 1, 2, 3 };
+        ReadOnlySpan<int> slice = steps.AsSpan(1);
+        Console.WriteLine($"ReadOnlySpan<int> slice sum: {NumericUtils.SumValues(slice)}");
 
         var world = new World();
-        string? mapPath = ResolveMapPath();
+        world.LogTurn("hero spawned");
+        world.LogTurn("skeleton moves");
+        Console.WriteLine($"LinkedList<string> turn log: {string.Join(" | ", world.TurnLog)}");
 
-        if (mapPath is not null)
-        {
-            using var source = new MapSource(mapPath);
-            world.InitializeMap(source.ReadAllLines());
-        }
-
-        PlayerCharacter hero = world.SpawnActor(w => new PlayerCharacter("DemoHero", new Position(5, 4), w, '@'));
-        Skeleton skeleton = world.SpawnActor(w => new Skeleton("DemoSkeleton", new Position(14, 4), w, 'S'));
-
-        world.SetPlayerCharacter(hero);
-
-        BaseController? controller = skeleton.Controller;
-        IConfigurable? configurable = controller as IConfigurable;
-
-        if (controller is null || configurable is null)
-        {
-            Console.WriteLine("controller is not configurable");
-            return;
-        }
-
-        Position start = skeleton.Location;
-        Console.WriteLine($"start behavior: {configurable.BehaviorName}");
-
-        controller.Update();
-        controller.Update();
-        controller.Update();
-
-        Console.WriteLine($"after random steps: {skeleton.Location}, started at {start}");
-
-        BehaviorConfig.ApplyBehavior(configurable, BehaviorConfig.ChasePlayer);
-        Console.WriteLine($"configured behavior: {configurable.BehaviorName}");
-
-        for (int step = 0; step < 5; step++)
-        {
-            controller.Update();
-        }
-
-        Console.WriteLine($"after chasing steps: {skeleton.Location}, hero at {hero.Location}");
-
-        world.DestroyActor(hero);
-        world.DestroyActor(skeleton);
+        Console.WriteLine("SortedDictionary loot prices: " + string.Join(", ", world.LootPrices.Select(entry => $"{entry.Key}={entry.Value}")));
+        Console.WriteLine($"price of gold: {world.GetLootPrice("gold")}");
 
         PauseIfInteractive();
     }
 
-    private static void DemoTypeCheck()
+    private static void DemoAlgorithms()
     {
         ClearScreen();
-        Console.WriteLine("=== type check: is and as ===");
-
-        BaseController playerController = new PlayerController();
-        BaseController enemyController = new AIController();
-
-        Console.WriteLine($"player controller is IConfigurable: {playerController is IConfigurable}");
-        Console.WriteLine($"enemy controller is IConfigurable: {enemyController is IConfigurable}");
-
-        if (enemyController as IConfigurable is { } enemyConfigurable)
-        {
-            BehaviorConfig.ApplyBehavior(enemyConfigurable, BehaviorConfig.ChasePlayer);
-            Console.WriteLine($"enemy behavior after cast: {enemyConfigurable.BehaviorName}");
-        }
-
-        if (playerController as IConfigurable is null)
-        {
-            Console.WriteLine("player controller is not configurable: keyboard input is its only behavior");
-        }
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoExceptions()
-    {
-        ClearScreen();
-        Console.WriteLine("=== exceptions and finally ===");
-
-        var skeleton = new Skeleton("Bone", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        var empty = new Skeleton("Empty", new Position(0, 0), null, 'S');
-        var giver = new Skeleton("Giver", new Position(0, 0), null, 'S', new List<string> { "gem" });
-
-        try
-        {
-            skeleton.SetAvailableSteps(-2);
-        }
-        catch (InvalidStepCountException error)
-        {
-            Console.WriteLine($"caught InvalidStepCountException: {error.Message}");
-        }
-        finally
-        {
-            Console.WriteLine("finally: step count check finished");
-        }
-
-        try
-        {
-            skeleton.TakeLootFrom(empty);
-        }
-        catch (LootTransferException error)
-        {
-            Console.WriteLine($"caught LootTransferException: {error.Message}");
-        }
-        catch (Exception error)
-        {
-            Console.WriteLine($"caught Exception: {error.Message}");
-        }
-        finally
-        {
-            Console.WriteLine("finally: loot transfer attempt finished");
-        }
-
-        try
-        {
-            skeleton.TakeLootFrom(skeleton);
-        }
-        catch (LootTransferException error)
-        {
-            Console.WriteLine($"self transfer rejected: {error.Message}");
-        }
-
-        try
-        {
-            BehaviorConfig.ApplyBehavior(new AIController(), "teleport");
-        }
-        catch (ArgumentException error)
-        {
-            Console.WriteLine($"caught ArgumentException: {error.Message}");
-        }
-
-        skeleton.SetAvailableSteps(2);
-        skeleton.TakeLootFrom(giver);
-
-        try
-        {
-            Console.WriteLine($"successful steps after catch: {skeleton.AvailableSteps}");
-            Console.WriteLine($"successful loot after catch: {skeleton.GetLoot()}");
-        }
-        finally
-        {
-            Console.WriteLine("finally: successful action finished");
-        }
-
-        PauseIfInteractive();
-    }
-
-    private static void DemoComparable()
-    {
-        ClearScreen();
-        Console.WriteLine("=== standard interface IComparable ===");
+        Console.WriteLine("=== algorithms (LINQ) ===");
 
         var skeletons = new List<Skeleton>
         {
-            new Skeleton("Bone", new Position(0, 0), null, 'S', new List<string> { "bone" }),
-            new Skeleton("Goldie", new Position(0, 0), null, 'S', new List<string> { "gold" }),
-            new Skeleton("Coin", new Position(0, 0), null, 'S', new List<string> { "coin" })
+            new Skeleton("Alpha", new Position(0, 0), null, 'S', new List<string> { "bone" }),
+            new Skeleton("Beta", new Position(1, 0), null, 'S', new List<string> { "gold" }),
+            new Skeleton("Gamma", new Position(2, 0), null, 'S', new List<string> { "bone gold" }),
+            new Skeleton("Delta", new Position(3, 0), null, 'S', new List<string> { "gem" })
         };
 
-        Console.WriteLine("before sorting: " + string.Join(", ", skeletons.Select(skeleton => skeleton.GetLoot())));
+        Skeleton minBy = skeletons.MinBy(skeleton => skeleton.InventoryNumber)!;
+        Skeleton maxBy = skeletons.MaxBy(skeleton => skeleton.GetLoot().Length)!;
+        int minInventory = skeletons.Min(skeleton => skeleton.InventoryNumber);
+        int maxLootLength = skeletons.Max(skeleton => skeleton.GetLoot().Length);
 
-        skeletons.Sort();
+        Console.WriteLine($"Min/MinBy inventory: {minBy.Name} #{minBy.InventoryNumber} (min={minInventory})");
+        Console.WriteLine($"Max/MaxBy loot length: {maxBy.Name} ({maxLootLength})");
 
-        Console.WriteLine("after sorting: " + string.Join(", ", skeletons.Select(skeleton => skeleton.GetLoot())));
+        var names = skeletons.Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"IndexOf Gamma: {names.IndexOf("Gamma")}, Contains Delta: {names.Contains("Delta")}");
+
+        var goldSkeleton = skeletons.FirstOrDefault(skeleton => skeleton.HasLoot("gold"));
+        Console.WriteLine($"FirstOrDefault loot gold: {(goldSkeleton is null ? "not found" : goldSkeleton.Name)}");
+
+        var goldenNames = skeletons.Where(skeleton => skeleton.HasLoot("gold")).Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"Where/Select/ToList for gold: {string.Join(", ", goldenNames)}");
+
+        var removable = new List<string> { "bone", "gold", "gem", "gold" };
+        removable.RemoveAll(item => item == "gold");
+        Console.WriteLine($"after RemoveAll(gold): {string.Join(", ", removable)}");
+
+        var sorted = new List<Skeleton>(skeletons);
+        sorted.Sort((a, b) => string.Compare(a.GetLoot(), b.GetLoot(), StringComparison.Ordinal));
+        Console.WriteLine($"Sort by loot: {string.Join(", ", sorted.Select(skeleton => $"{skeleton.Name}:{skeleton.GetLoot()}"))}");
+
+        var orderedByLoot = skeletons.OrderBy(skeleton => skeleton.GetLoot()).Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"OrderBy loot: {string.Join(", ", orderedByLoot)}");
+
+        bool anyGem = skeletons.Any(skeleton => skeleton.HasLoot("gem"));
+        Console.WriteLine($"Any gem: {anyGem}");
 
         PauseIfInteractive();
     }
+    private static string DescribeDrop(LootDrop drop) => drop switch
+    {
+        ItemDrop item => $"item: {item.Name}",
+        GoldDrop gold => $"gold: {gold.Amount}",
+        _ => "unknown"
+    };
 
+    private static void DemoVariant()
+    {
+        ClearScreen();
+        Console.WriteLine("=== variant analog: records and switch ===");
+
+        var drops = new List<LootDrop>
+        {
+            new ItemDrop("bone"),
+            new GoldDrop(25),
+            new ItemDrop("gem"),
+            new GoldDrop(10)
+        };
+
+        foreach (string description in drops.Select(DescribeDrop))
+        {
+            Console.WriteLine(description);
+        }
+
+        PauseIfInteractive();
+    }
+    private static void DemoCaptures()
+    {
+        ClearScreen();
+        Console.WriteLine("=== captures ===");
+
+        int counter = 1;
+        Func<int> readCounter = () => counter;
+        counter = 42;
+        Console.WriteLine($"captured variable after change: {readCounter()}");
+
+        int saved = 1;
+        Func<int> byValueCopy = () => saved;
+        counter = 100;
+        Console.WriteLine($"saved copy: {byValueCopy()}, captured variable: {readCounter()}");
+
+        var world = new World();
+        world.SpawnActor(w => new PlayerCharacter("CaptureHero", new Position(5, 4), w, '@'));
+        world.SpawnActor(w => new Skeleton("CaptureSkeleton", new Position(18, 4), w, 'S'));
+        Console.WriteLine("actors described with implicit [this]:");
+        Console.WriteLine(string.Join("\n", world.DescribeActors()));
+
+        PauseIfInteractive();
+    }
+    private static void DemoFunctionField()
+    {
+        ClearScreen();
+        Console.WriteLine("=== Func field ===");
+
+        var skeleton = new Skeleton("FuncSkeleton", new Position(0, 0), null, 'S', new List<string> { "gold" });
+        skeleton.SetBehavior(s => $"{s.Name} guards {s.GetLoot()}");
+        Console.WriteLine($"behavior: {skeleton.Act()}");
+
+        skeleton.SetBehavior(s => $"{s.Name} flees with {s.GetLoot()}");
+        Console.WriteLine($"behavior: {skeleton.Act()}");
+
+        PauseIfInteractive();
+    }
+    private static void DemoGenericMethod()
+    {
+        ClearScreen();
+        Console.WriteLine("=== generic local function instead of generic lambda ===");
+
+        static string DescribeLocal<TValue>(TValue value) => $"value: {value}";
+
+        Console.WriteLine(DescribeLocal(7));
+        Console.WriteLine(DescribeLocal("loot"));
+        Console.WriteLine(DescribeLocal(new Skeleton("GenericSkeleton", new Position(0, 0), null, 'S', new List<string> { "gold" })));
+
+        PauseIfInteractive();
+    }
     private static void RunGame()
     {
         Console.WriteLine("\n=== game ===");

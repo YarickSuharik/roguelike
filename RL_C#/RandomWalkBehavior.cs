@@ -15,14 +15,11 @@ public sealed class RandomWalkBehavior : IMoveBehavior
     {
         int[] order = Enumerable.Range(0, Directions.Length).OrderBy(_ => Random.Shared.Next()).ToArray();
 
-        foreach (int index in order)
+        return order.Any(index =>
         {
             (int dx, int dy) = Directions[index];
-
-            if (character.MoveRelative(dx, dy)) return true;
-        }
-
-        return false;
+            return character.MoveRelative(dx, dy);
+        });
     }
 
     public IMoveBehavior Clone() => new RandomWalkBehavior();
