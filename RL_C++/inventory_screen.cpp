@@ -70,7 +70,7 @@ namespace rl {
                       << "  HP_regen: " << character.getHpRegen()
                       << "  DMG: " << character.getDamage()
                       << "  Armor: " << character.getArmor()
-                      << "  AP: " << character.getActionPoints()
+                      << "  AP: " << character.getActionPoints() << "/" << character.getMaxActionPoints()
                       << "  Escape: " << character.getEscapeChance() << "%"
                       << "  Steps: " << character.getSteps() << "\n\n";
             printSlot(1, "Weapon", inventory.getWeapon());

@@ -63,4 +63,23 @@ namespace rl {
         m_stepsBonus = value;
     }
 
+    bool Equipment::hasAbility() const {
+        return static_cast<bool>(m_ability);
+    }
+
+    int Equipment::getAbilityActionPoints() const {
+        return m_abilityActionPoints;
+    }
+
+    void Equipment::setAbility(std::function<void(Character&, Character&)> ability, int actionPoints) {
+        m_ability = std::move(ability);
+        m_abilityActionPoints = actionPoints < 0 ? 0 : actionPoints;
+    }
+
+    void Equipment::activateAbility(Character& owner, Character& target) const {
+        if (m_ability) {
+            m_ability(owner, target);
+        }
+    }
+
 }

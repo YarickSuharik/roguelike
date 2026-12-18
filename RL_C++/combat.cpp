@@ -1,9 +1,12 @@
 #include "combat.hpp"
 #include "enemy.hpp"
+#include "equipment.hpp"
+#include "inventory.hpp"
 #include "menu_marker.hpp"
 #include "player_character.hpp"
 #include "world.hpp"
 #include <Windows.h>
+#include <algorithm>
 #include <conio.h>
 #include <cstdlib>
 #include <filesystem>
@@ -23,6 +26,12 @@ namespace rl {
             Down,
             Enter,
             Other
+        };
+
+        struct CombatAction {
+            std::string label;
+            bool available = true;
+            const Equipment* item = nullptr;
         };
 
         const char* const DEATH_TITLE[] = {
@@ -129,8 +138,43 @@ namespace rl {
             return distribution(generator) < player.getEscapeChance();
         }
 
+        std::vector<CombatAction> buildActions(
+            const PlayerCharacter& player,
+            const std::vector<const Equipment*>& usedItems) {
+            std::vector<CombatAction> actions;
+            actions.push_back({ "Attack", true, nullptr });
+            actions.push_back({ "Escape (" + std::to_string(player.getEscapeChance()) + "%)", true, nullptr });
+
+            auto addItem = [&](const Equipment* item) {
+                if (!item) {
+                    return;
+                }
+
+                bool hasAbility = item->hasAbility();
+                bool used = std::find(usedItems.begin(), usedItems.end(), item) != usedItems.end();
+                bool enoughAP = hasAbility && item->getAbilityActionPoints() <= player.getActionPoints();
+                std::string label = item->getName();
+                if (hasAbility) {
+                    label += " (" + std::to_string(item->getAbilityActionPoints()) + " AP)";
+                }
+
+                actions.push_back({ label, hasAbility && enoughAP && !used, item });
+            };
+
+            const Inventory& inventory = player.getInventory();
+            addItem(inventory.getWeapon());
+            addItem(inventory.getArmor());
+            for (std::size_t i = 0; i < 4; ++i) {
+                addItem(inventory.getArtifact(i));
+            }
+
+            return actions;
+        }
+
         void printScreen(const std::string& art, const Enemy& enemy,
-                         const PlayerCharacter& player, std::size_t selected) {
+                         const PlayerCharacter& player,
+                         const std::vector<CombatAction>& actions,
+                         std::size_t selected) {
             clearScreen();
             std::cout << art;
             if (art.empty() || art.back() != '\n') {
@@ -141,15 +185,18 @@ namespace rl {
                       << "  HP_regen: " << player.getHpRegen()
                       << "  DMG: " << player.getDamage()
                       << "  Armor: " << player.getArmor()
-                      << "  AP: " << player.getActionPoints() << "\n";
+                      << "  AP: " << player.getActionPoints() << "/" << player.getMaxActionPoints() << "\n";
             std::cout << "Enemy  HP: " << enemy.getHp() << "/" << enemy.getMaxHp()
                       << "  HP_regen: " << enemy.getHpRegen()
                       << "  DMG: " << enemy.getDamage()
                       << "  Armor: " << enemy.getArmor()
-                      << "  AP: " << enemy.getActionPoints() << "\n\n";
-            std::cout << selectionMarker(selected == 0) << " " << "1 Attack\n";
-            std::cout << selectionMarker(selected == 1) << " " << "2 Escape ("
-                      << player.getEscapeChance() << "%)\n";
+                      << "  AP: " << enemy.getActionPoints() << "/" << enemy.getMaxActionPoints() << "\n\n";
+
+            for (std::size_t i = 0; i < actions.size(); ++i) {
+                std::cout << selectionMarker(i == selected, actions[i].available)
+                          << " " << actions[i].label << "\n";
+            }
+
             std::cout << "\nUp/Down - select, Enter - confirm\n";
         }
 
@@ -166,39 +213,37 @@ namespace rl {
 
     CombatResult Combat::run(Enemy& enemy, PlayerCharacter& player) {
         std::string art = loadArt(enemy.getArtFileName());
-        std::size_t selected = 0;
 
         FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
 
         while (true) {
-            printScreen(art, enemy, player, selected);
+            player.restoreActionPoints();
+            std::vector<const Equipment*> usedItems;
+            std::vector<CombatAction> actions = buildActions(player, usedItems);
+            std::size_t selected = 0;
+            bool actionDone = false;
 
-            Key key = readKey();
-            if (key == Key::Up) {
-                selected = (selected + 1) % 2;
-            }
-            else if (key == Key::Down) {
-                selected = (selected + 1) % 2;
-            }
-            else if (key == Key::Enter) {
+            while (!actionDone) {
+                printScreen(art, enemy, player, actions, selected);
+
+                Key key = readKey();
+                if (key == Key::Up) {
+                    selected = (selected + actions.size() - 1) % actions.size();
+                    continue;
+                }
+                if (key == Key::Down) {
+                    selected = (selected + 1) % actions.size();
+                    continue;
+                }
+                if (key != Key::Enter || !actions[selected].available) {
+                    continue;
+                }
+
                 if (selected == 0) {
                     player.dealDamage(enemy);
-
-                    if (enemy.getHp() <= 0.0f) {
-                        player.getInventory() + enemy.getInventory();
-                        return CombatResult::EnemyDefeated;
-                    }
-
-                    enemy.dealDamage(player);
-                    if (player.getHp() <= 0.0f) {
-                        showDeathScreen();
-                        return CombatResult::PlayerDefeated;
-                    }
-
-                    player.dealHeal();
-                    enemy.dealHeal();
+                    actionDone = true;
                 }
-                else {
+                else if (selected == 1) {
                     if (canEscape(player)) {
                         if (auto world = player.getWorldContext().lock()) {
                             world->refreshCamera();
@@ -207,16 +252,35 @@ namespace rl {
                     }
 
                     player.setActionPoints(0);
-                    enemy.dealDamage(player);
-                    if (player.getHp() <= 0.0f) {
-                        showDeathScreen();
-                        return CombatResult::PlayerDefeated;
-                    }
-
-                    player.dealHeal();
-                    enemy.dealHeal();
+                    actionDone = true;
+                }
+                else {
+                    const Equipment* item = actions[selected].item;
+                    player.setActionPoints(player.getActionPoints() - item->getAbilityActionPoints());
+                    usedItems.push_back(item);
+                    item->activateAbility(player, enemy);
+                    actionDone = true;
                 }
             }
+
+            if (player.getHp() <= 0.0f) {
+                showDeathScreen();
+                return CombatResult::PlayerDefeated;
+            }
+
+            if (enemy.getHp() <= 0.0f) {
+                player.getInventory() + enemy.getInventory();
+                return CombatResult::EnemyDefeated;
+            }
+
+            enemy.dealDamage(player);
+            if (player.getHp() <= 0.0f) {
+                showDeathScreen();
+                return CombatResult::PlayerDefeated;
+            }
+
+            player.dealHeal();
+            enemy.dealHeal();
         }
     }
 

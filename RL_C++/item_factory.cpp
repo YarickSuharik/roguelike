@@ -1,6 +1,7 @@
 #include "item_factory.hpp"
 #include "armor.hpp"
 #include "artifact.hpp"
+#include "character.hpp"
 #include "equipment.hpp"
 #include "inventory.hpp"
 #include "treasure.hpp"
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <functional>
 #include <random>
 #include <string>
 #include <vector>
@@ -38,6 +40,8 @@ namespace rl {
             int actionPointsBonus = 0;
             int escapeChanceBonus = 0;
             int stepsBonus = 0;
+            std::string ability;
+            int abilityActionPoints = 0;
         };
 
         std::mt19937& randomGenerator() {
@@ -150,6 +154,12 @@ namespace rl {
                     else if (key == "steps") {
                         item.stepsBonus = std::stoi(value);
                     }
+                    else if (key == "ability") {
+                        item.ability = value;
+                    }
+                    else if (key == "abilityAP") {
+                        item.abilityActionPoints = std::stoi(value);
+                    }
                 }
                 catch (...) {
                     return false;
@@ -211,21 +221,47 @@ namespace rl {
             equipment.setStepsBonus(item.stepsBonus);
         }
 
+        std::function<void(Character&, Character&)> createAbility(const std::string& abilityId) {
+            if (abilityId == "bomb") {
+                return [](Character&, Character& target) {
+                    target.setHp(target.getHp() - 5.0f);
+                };
+            }
+
+            if (abilityId == "dragonSlayer") {
+                return [](Character&, Character& target) {
+                    target.setHp(target.getHp() - 10.0f);
+                };
+            }
+
+            if (abilityId == "devouringArmor") {
+                return [](Character& owner, Character& target) {
+                    owner.setHp(owner.getHp() - 10.0f);
+                    target.setHp(target.getHp() - 15.0f);
+                };
+            }
+
+            return {};
+        }
+
         std::unique_ptr<Item> createItem(const ItemTemplate& item) {
             switch (item.kind) {
             case ItemKind::Artifact: {
                 auto result = std::make_unique<Artifact>(item.name);
                 applyBonuses(*result, item);
+                result->setAbility(createAbility(item.ability), item.abilityActionPoints);
                 return result;
             }
             case ItemKind::Weapon: {
                 auto result = std::make_unique<Weapon>(item.name);
                 applyBonuses(*result, item);
+                result->setAbility(createAbility(item.ability), item.abilityActionPoints);
                 return result;
             }
             case ItemKind::Armor: {
                 auto result = std::make_unique<Armor>(item.name);
                 applyBonuses(*result, item);
+                result->setAbility(createAbility(item.ability), item.abilityActionPoints);
                 return result;
             }
             case ItemKind::Treasure:

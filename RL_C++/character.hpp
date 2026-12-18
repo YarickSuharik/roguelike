@@ -19,6 +19,7 @@ namespace rl {
         int m_hpRegen = 1;
         int m_damage = 2;
         int m_armor = 0;
+        int m_maxActionPoints = 1;
         int m_actionPoints = 1;
         int m_escapeChance = 20;
         int m_steps = 1;
@@ -38,6 +39,7 @@ namespace rl {
         int getHpRegen() const;
         int getDamage() const;
         int getArmor() const;
+        int getMaxActionPoints() const;
         int getActionPoints() const;
         int getEscapeChance() const;
         int getSteps() const;
@@ -48,6 +50,7 @@ namespace rl {
         void setDamage(int damage);
         void setArmor(int armor);
         void setActionPoints(int actionPoints);
+        void restoreActionPoints();
         void setEscapeChance(int chance);
         void setSteps(int steps);
 

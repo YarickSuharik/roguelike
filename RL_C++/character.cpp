@@ -52,6 +52,10 @@ namespace rl {
         return m_armor;
     }
 
+    int Character::getMaxActionPoints() const {
+        return m_maxActionPoints;
+    }
+
     int Character::getActionPoints() const {
         return m_actionPoints;
     }
@@ -85,7 +89,11 @@ namespace rl {
     }
 
     void Character::setActionPoints(int actionPoints) {
-        m_actionPoints = std::max(0, actionPoints);
+        m_actionPoints = std::clamp(actionPoints, 0, m_maxActionPoints);
+    }
+
+    void Character::restoreActionPoints() {
+        m_actionPoints = m_maxActionPoints;
     }
 
     void Character::setEscapeChance(int chance) {
@@ -112,7 +120,9 @@ namespace rl {
         m_hpRegen += equipment.getHpRegenBonus();
         m_damage += equipment.getDamageBonus();
         m_armor = std::clamp(m_armor + equipment.getArmorBonus(), 0, 100);
+        m_maxActionPoints = std::max(0, m_maxActionPoints + equipment.getActionPointsBonus());
         m_actionPoints += equipment.getActionPointsBonus();
+        m_actionPoints = std::clamp(m_actionPoints, 0, m_maxActionPoints);
         m_escapeChance = std::clamp(m_escapeChance + equipment.getEscapeChanceBonus(), 0, 100);
         m_steps = std::max(1, m_steps + equipment.getStepsBonus());
         setHp(m_hp);
@@ -123,7 +133,9 @@ namespace rl {
         m_hpRegen -= equipment.getHpRegenBonus();
         m_damage -= equipment.getDamageBonus();
         m_armor = std::clamp(m_armor - equipment.getArmorBonus(), 0, 100);
+        m_maxActionPoints = std::max(0, m_maxActionPoints - equipment.getActionPointsBonus());
         m_actionPoints -= equipment.getActionPointsBonus();
+        m_actionPoints = std::clamp(m_actionPoints, 0, m_maxActionPoints);
         m_escapeChance = std::clamp(m_escapeChance - equipment.getEscapeChanceBonus(), 0, 100);
         m_steps = std::max(1, m_steps - equipment.getStepsBonus());
         setHp(m_hp);

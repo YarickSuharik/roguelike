@@ -1,7 +1,10 @@
 #pragma once
 #include "item.hpp"
+#include <functional>
 
 namespace rl {
+
+    class Character;
 
     class Equipment : public Item {
     private:
@@ -12,6 +15,8 @@ namespace rl {
         int m_actionPointsBonus = 0;
         int m_escapeChanceBonus = 0;
         int m_stepsBonus = 0;
+        std::function<void(Character&, Character&)> m_ability;
+        int m_abilityActionPoints = 0;
 
     public:
         explicit Equipment(std::string name);
@@ -31,6 +36,11 @@ namespace rl {
         void setActionPointsBonus(int value);
         void setEscapeChanceBonus(int value);
         void setStepsBonus(int value);
+
+        bool hasAbility() const;
+        int getAbilityActionPoints() const;
+        void setAbility(std::function<void(Character&, Character&)> ability, int actionPoints);
+        void activateAbility(Character& owner, Character& target) const;
     };
 
 }
