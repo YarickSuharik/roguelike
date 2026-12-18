@@ -17,11 +17,12 @@ public static class Program
             // при перенаправленном выводе кодировку консоли задать нельзя
         }
 
-        DemoFindActor();
-        DemoOperators();
-        DemoInternalAccess();
-        DemoTemplateFunction();
-        DemoControllerList();
+        DemoContainers();
+        DemoAlgorithms();
+        DemoVariant();
+        DemoCaptures();
+        DemoFunctionField();
+        DemoGenericMethod();
 
         if (Console.IsInputRedirected || args.Contains("--demo-only")) return;
 
@@ -69,97 +70,156 @@ public static class Program
         Console.ReadKey(intercept: true);
     }
 
-    private static void DemoFindActor()
+    private static void DemoContainers()
     {
         ClearScreen();
-        Console.WriteLine("=== overloaded FindActor ===");
+        Console.WriteLine("=== containers ===");
+
+        string[] actions = { "move", "attack", "loot" };
+        Console.WriteLine($"array actions: {string.Join(", ", actions)}");
+
+        var controllers = new List<BaseController>
+        {
+            new PlayerController(),
+            new AIController()
+        };
+        Console.WriteLine($"List<BaseController>: {controllers.Count}, first: {controllers[0].Describe()}, second: {controllers[1].Describe()}");
+
+        int[] steps = { 1, 2, 3 };
+        ReadOnlySpan<int> slice = steps.AsSpan(1);
+        Console.WriteLine($"ReadOnlySpan<int> slice sum: {NumericUtils.SumValues(slice)}");
 
         var world = new World();
-        Skeleton skeleton = world.SpawnActor(w => new Skeleton("SearchSkeleton", new Position(18, 4), w, 'S'));
+        world.LogTurn("hero spawned");
+        world.LogTurn("skeleton moves");
+        Console.WriteLine($"LinkedList<string> turn log: {string.Join(" | ", world.TurnLog)}");
 
-        Actor? byName = world.FindActor("SearchSkeleton");
-        Actor? byPosition = world.FindActor(new Position(18, 4));
+        Console.WriteLine("SortedDictionary loot prices: " + string.Join(", ", world.LootPrices.Select(entry => $"{entry.Key}={entry.Value}")));
+        Console.WriteLine($"price of gold: {world.GetLootPrice("gold")}");
 
-        if (byName is not null)
+        PauseIfInteractive();
+    }
+
+    private static void DemoAlgorithms()
+    {
+        ClearScreen();
+        Console.WriteLine("=== algorithms (LINQ) ===");
+
+        var skeletons = new List<Skeleton>
         {
-            Console.WriteLine($"found by name: {byName.Name} at {byName.Location}");
+            new Skeleton("Alpha", new Position(0, 0), null, 'S', new List<string> { "bone" }),
+            new Skeleton("Beta", new Position(1, 0), null, 'S', new List<string> { "gold" }),
+            new Skeleton("Gamma", new Position(2, 0), null, 'S', new List<string> { "bone gold" }),
+            new Skeleton("Delta", new Position(3, 0), null, 'S', new List<string> { "gem" })
+        };
+
+        Skeleton minBy = skeletons.MinBy(skeleton => skeleton.InventoryNumber)!;
+        Skeleton maxBy = skeletons.MaxBy(skeleton => skeleton.GetLoot().Length)!;
+        int minInventory = skeletons.Min(skeleton => skeleton.InventoryNumber);
+        int maxLootLength = skeletons.Max(skeleton => skeleton.GetLoot().Length);
+
+        Console.WriteLine($"Min/MinBy inventory: {minBy.Name} #{minBy.InventoryNumber} (min={minInventory})");
+        Console.WriteLine($"Max/MaxBy loot length: {maxBy.Name} ({maxLootLength})");
+
+        var names = skeletons.Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"IndexOf Gamma: {names.IndexOf("Gamma")}, Contains Delta: {names.Contains("Delta")}");
+
+        var goldSkeleton = skeletons.FirstOrDefault(skeleton => skeleton.HasLoot("gold"));
+        Console.WriteLine($"FirstOrDefault loot gold: {(goldSkeleton is null ? "not found" : goldSkeleton.Name)}");
+
+        var goldenNames = skeletons.Where(skeleton => skeleton.HasLoot("gold")).Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"Where/Select/ToList for gold: {string.Join(", ", goldenNames)}");
+
+        var removable = new List<string> { "bone", "gold", "gem", "gold" };
+        removable.RemoveAll(item => item == "gold");
+        Console.WriteLine($"after RemoveAll(gold): {string.Join(", ", removable)}");
+
+        var sorted = new List<Skeleton>(skeletons);
+        sorted.Sort((a, b) => string.Compare(a.GetLoot(), b.GetLoot(), StringComparison.Ordinal));
+        Console.WriteLine($"Sort by loot: {string.Join(", ", sorted.Select(skeleton => $"{skeleton.Name}:{skeleton.GetLoot()}"))}");
+
+        var orderedByLoot = skeletons.OrderBy(skeleton => skeleton.GetLoot()).Select(skeleton => skeleton.Name).ToList();
+        Console.WriteLine($"OrderBy loot: {string.Join(", ", orderedByLoot)}");
+
+        bool anyGem = skeletons.Any(skeleton => skeleton.HasLoot("gem"));
+        Console.WriteLine($"Any gem: {anyGem}");
+
+        PauseIfInteractive();
+    }
+    private static string DescribeDrop(LootDrop drop) => drop switch
+    {
+        ItemDrop item => $"item: {item.Name}",
+        GoldDrop gold => $"gold: {gold.Amount}",
+        _ => "unknown"
+    };
+
+    private static void DemoVariant()
+    {
+        ClearScreen();
+        Console.WriteLine("=== variant analog: records and switch ===");
+
+        var drops = new List<LootDrop>
+        {
+            new ItemDrop("bone"),
+            new GoldDrop(25),
+            new ItemDrop("gem"),
+            new GoldDrop(10)
+        };
+
+        foreach (string description in drops.Select(DescribeDrop))
+        {
+            Console.WriteLine(description);
         }
 
-        if (byPosition is not null)
-        {
-            Console.WriteLine($"found by position: {byPosition.Name} at {byPosition.Location}");
-        }
+        PauseIfInteractive();
+    }
+    private static void DemoCaptures()
+    {
+        ClearScreen();
+        Console.WriteLine("=== captures ===");
 
-        world.DestroyActor(skeleton);
+        int counter = 1;
+        Func<int> readCounter = () => counter;
+        counter = 42;
+        Console.WriteLine($"captured variable after change: {readCounter()}");
+
+        int saved = 1;
+        Func<int> byValueCopy = () => saved;
+        counter = 100;
+        Console.WriteLine($"saved copy: {byValueCopy()}, captured variable: {readCounter()}");
+
+        var world = new World();
+        world.SpawnActor(w => new PlayerCharacter("CaptureHero", new Position(5, 4), w, '@'));
+        world.SpawnActor(w => new Skeleton("CaptureSkeleton", new Position(18, 4), w, 'S'));
+        Console.WriteLine("actors described with implicit [this]:");
+        Console.WriteLine(string.Join("\n", world.DescribeActors()));
 
         PauseIfInteractive();
     }
-
-    private static void DemoOperators()
+    private static void DemoFunctionField()
     {
         ClearScreen();
-        Console.WriteLine("=== operator overloading ===");
+        Console.WriteLine("=== Func field ===");
 
-        Position a = new Position(2, 3);
-        Position b = new Position(4, 5);
-        Position sum = a + b;
-        Console.WriteLine($"a + b = {sum}");
+        var skeleton = new Skeleton("FuncSkeleton", new Position(0, 0), null, 'S', new List<string> { "gold" });
+        skeleton.SetBehavior(s => $"{s.Name} guards {s.GetLoot()}");
+        Console.WriteLine($"behavior: {skeleton.Act()}");
 
-        a += b;
-        Console.WriteLine($"a += b -> {a}");
-
-        var first = new Skeleton("First", new Position(0, 0), null, 'S', new List<string> { "bone" });
-        var second = new Skeleton("Second", new Position(0, 0), null, 'S', new List<string> { "gold" });
-
-        Console.WriteLine($"first == second: {first == second}");
-        Console.WriteLine($"first != second: {first != second}");
-        Console.WriteLine($"Equals: {first.Equals(second)}");
-        Console.WriteLine($"CompareTo < 0: {first.CompareTo(second) < 0}");
+        skeleton.SetBehavior(s => $"{s.Name} flees with {s.GetLoot()}");
+        Console.WriteLine($"behavior: {skeleton.Act()}");
 
         PauseIfInteractive();
     }
-    private static void DemoInternalAccess()
+    private static void DemoGenericMethod()
     {
         ClearScreen();
-        Console.WriteLine("=== internal access (analog of friend) ===");
+        Console.WriteLine("=== generic local function instead of generic lambda ===");
 
-        var skeleton = new Skeleton("Printed", new Position(0, 0), null, 'S', new List<string> { "gold" });
-        Console.WriteLine(SkeletonFormatter.Format(skeleton));
-        Console.WriteLine($"ToString: {skeleton}");
+        static string DescribeLocal<TValue>(TValue value) => $"value: {value}";
 
-        PauseIfInteractive();
-    }
-    private static void DemoTemplateFunction()
-    {
-        ClearScreen();
-        Console.WriteLine("=== generic method with INumber<T> ===");
-
-        var integers = new List<int> { 1, 2, 3 };
-        var doubles = new List<double> { 1.5, 2.5, 3.0 };
-
-        Console.WriteLine($"sum of ints: {NumericUtils.SumValues(integers)}");
-        Console.WriteLine($"sum of doubles: {NumericUtils.SumValues(doubles)}");
-
-        PauseIfInteractive();
-    }
-    private static void DemoControllerList()
-    {
-        ClearScreen();
-        Console.WriteLine("=== generic class BehaviorList<T> ===");
-
-        var randomBehaviors = new BehaviorList<RandomWalkBehavior>();
-        randomBehaviors.Add(new RandomWalkBehavior());
-        randomBehaviors.Add(new RandomWalkBehavior());
-
-        var chaseBehaviors = new BehaviorList<ChasePlayerBehavior>();
-        chaseBehaviors.Add(new ChasePlayerBehavior());
-
-        Console.WriteLine($"random behaviors: {randomBehaviors.Count}");
-        Console.WriteLine($"chase behaviors: {chaseBehaviors.Count}");
-        Console.WriteLine($"first random: {randomBehaviors.NameAt(0)}");
-        Console.WriteLine($"first chase: {chaseBehaviors.NameAt(0)}");
-        Console.WriteLine($"RandomWalkBehavior in random list: {randomBehaviors.CountOf<RandomWalkBehavior>()}");
-        Console.WriteLine($"ChasePlayerBehavior in random list: {randomBehaviors.CountOf<ChasePlayerBehavior>()}");
+        Console.WriteLine(DescribeLocal(7));
+        Console.WriteLine(DescribeLocal("loot"));
+        Console.WriteLine(DescribeLocal(new Skeleton("GenericSkeleton", new Position(0, 0), null, 'S', new List<string> { "gold" })));
 
         PauseIfInteractive();
     }

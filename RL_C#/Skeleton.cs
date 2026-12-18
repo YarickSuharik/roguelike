@@ -7,6 +7,7 @@ public class Skeleton : Character, IComparable<Skeleton>
     private static int createdCount;
 
     private LootList loot;
+    private Func<Skeleton, string>? behavior;
 
     public Skeleton(string name, Position startPosition, World? worldContext, char symbol, LootList? loot = null)
         : base(name, startPosition, worldContext, symbol)
@@ -60,6 +61,10 @@ public class Skeleton : Character, IComparable<Skeleton>
     }
 
     public void ShareLootWith(Skeleton other) => other.TakeLootFrom(this);
+
+    public void SetBehavior(Func<Skeleton, string> newBehavior) => behavior = newBehavior;
+
+    public string Act() => behavior is null ? "idle" : behavior(this);
 
     public override Character ShallowCopy() => (Skeleton)MemberwiseClone();
 

@@ -17,18 +17,6 @@ public sealed class BehaviorList<T> where T : IMoveBehavior
     public string NameAt(int index) => behaviors[index].Name;
 
     // U задаётся явно при вызове, например list.CountOf<RandomWalkBehavior>()
-    public int CountOf<U>() where U : class
-    {
-        int count = 0;
-
-        foreach (T behavior in behaviors)
-        {
-            if (behavior is U)
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
+    public int CountOf<U>() where U : class =>
+        behaviors.Count(behavior => behavior is U);
 }
