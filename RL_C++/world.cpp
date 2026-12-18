@@ -214,26 +214,54 @@ namespace rl {
 
     void World::runGame() {
         while (!m_playerCharacter.expired()) {
-            for (const auto& character : m_characters) {
+            std::vector<std::shared_ptr<Character>> turnCharacters = m_characters;
+
+            for (const auto& character : turnCharacters) {
+                Enemy* enemy = dynamic_cast<Enemy*>(character.get());
+                if (enemy && enemy->isDead()) {
+                    continue;
+                }
+
                 auto controller = character->getController();
                 if (!controller) {
                     continue;
                 }
 
-                bool isEnemy = dynamic_cast<Enemy*>(character.get()) != nullptr;
+                bool isEnemy = enemy != nullptr;
                 bool visible = isEnemy && m_camera && m_camera->isVisible(character->getActorLocation());
 
                 if (visible) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
                 }
 
                 controller->update();
+                removeDeadEnemies();
 
                 if (m_camera && (!isEnemy || visible)) {
                     m_camera->refresh(*this);
                 }
             }
         }
+    }
+
+    void World::removeDeadEnemies() {
+        m_characters.erase(
+            std::remove_if(m_characters.begin(), m_characters.end(),
+                [](const std::shared_ptr<Character>& character) {
+                    Enemy* enemy = dynamic_cast<Enemy*>(character.get());
+                    return enemy && enemy->isDead();
+                }),
+            m_characters.end()
+        );
+
+        m_actors.erase(
+            std::remove_if(m_actors.begin(), m_actors.end(),
+                [](const std::shared_ptr<Actor>& actor) {
+                    Enemy* enemy = dynamic_cast<Enemy*>(actor.get());
+                    return enemy && enemy->isDead();
+                }),
+            m_actors.end()
+        );
     }
 
     std::optional<Position> World::findNearestFreePosition(Position startPos) const {
@@ -293,6 +321,89 @@ namespace rl {
         }
 
         return std::nullopt;
+    }
+
+    std::vector<Position> World::findPath(Position from, Position to) const {
+        if (m_mapWidth <= 0 || m_mapHeight <= 0 || m_tileMap.empty()) {
+            return {};
+        }
+
+        auto inBounds = [this](Position pos) {
+            return pos.x >= 0 && pos.x < m_mapWidth && pos.y >= 0 && pos.y < m_mapHeight;
+        };
+
+        if (!inBounds(from) || !inBounds(to)) {
+            return {};
+        }
+
+        auto indexOf = [this](Position pos) {
+            return pos.y * m_mapWidth + pos.x;
+        };
+
+        auto isWall = [this, &indexOf](Position pos) {
+            return m_tileMap[static_cast<std::size_t>(indexOf(pos))] != " ";
+        };
+
+        if (isWall(from) || isWall(to)) {
+            return {};
+        }
+
+        const int totalCells = m_mapWidth * m_mapHeight;
+        std::vector<int> parent(static_cast<std::size_t>(totalCells), -1);
+        std::vector<char> visited(static_cast<std::size_t>(totalCells), 0);
+        std::deque<int> queue;
+
+        int startIndex = indexOf(from);
+        int goalIndex = indexOf(to);
+        parent[static_cast<std::size_t>(startIndex)] = startIndex;
+        visited[static_cast<std::size_t>(startIndex)] = 1;
+        queue.push_back(startIndex);
+
+        static const Position DIRECTION_OFFSETS[] = {
+            Position(0, -1), Position(1, 0), Position(0, 1), Position(-1, 0)
+        };
+
+        while (!queue.empty()) {
+            int currentIndex = queue.front();
+            queue.pop_front();
+
+            if (currentIndex == goalIndex) {
+                break;
+            }
+
+            Position current(currentIndex % m_mapWidth, currentIndex / m_mapWidth);
+
+            for (const Position& offset : DIRECTION_OFFSETS) {
+                Position next(current.x + offset.x, current.y + offset.y);
+                if (!inBounds(next)) {
+                    continue;
+                }
+
+                int nextIndex = indexOf(next);
+                if (visited[static_cast<std::size_t>(nextIndex)] || isWall(next)) {
+                    continue;
+                }
+
+                visited[static_cast<std::size_t>(nextIndex)] = 1;
+                parent[static_cast<std::size_t>(nextIndex)] = currentIndex;
+                queue.push_back(nextIndex);
+            }
+        }
+
+        if (!visited[static_cast<std::size_t>(goalIndex)]) {
+            return {};
+        }
+
+        std::vector<Position> path;
+        int currentIndex = goalIndex;
+        while (currentIndex != startIndex) {
+            path.push_back(Position(currentIndex % m_mapWidth, currentIndex / m_mapWidth));
+            currentIndex = parent[static_cast<std::size_t>(currentIndex)];
+        }
+        path.push_back(from);
+        std::reverse(path.begin(), path.end());
+
+        return path;
     }
 
     CellContent World::getObjectOnPos(Position pos) const {

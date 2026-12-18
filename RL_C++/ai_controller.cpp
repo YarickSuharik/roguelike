@@ -1,11 +1,11 @@
 #include "ai_controller.hpp"
 #include "character.hpp"
-#include "random_walk_behavior.hpp"
+#include "chase_player_behavior.hpp"
 
 namespace rl {
 
     AIController::AIController()
-        : BaseController(), m_behavior(std::make_unique<RandomWalkBehavior>()) {}
+        : BaseController(), m_behavior(std::make_unique<ChasePlayerBehavior>()) {}
 
     AIController::~AIController() noexcept = default;
 

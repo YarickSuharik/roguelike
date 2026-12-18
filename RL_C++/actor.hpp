@@ -25,6 +25,7 @@ namespace rl {
 
         Position getActorLocation() const;
         std::string getActorName() const;
+        std::weak_ptr<World> getWorldContext() const;
         std::string getSymbol() const;
     };
 

@@ -8,4 +8,21 @@ namespace rl {
 
     Enemy::~Enemy() noexcept = default;
 
+    bool Enemy::onCollisionEvent() {
+        m_dead = true;
+        return false;
+    }
+
+    bool Enemy::isDead() const {
+        return m_dead;
+    }
+
+    int Enemy::getAggressionRadius() const {
+        return m_aggressionRadius;
+    }
+
+    void Enemy::setAggressionRadius(int radius) {
+        m_aggressionRadius = radius < 0 ? 0 : radius;
+    }
+
 }

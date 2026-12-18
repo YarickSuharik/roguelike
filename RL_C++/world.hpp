@@ -27,6 +27,7 @@ namespace rl {
 
         void clearWorldData();
         std::shared_ptr<Actor> getActorAt(Position pos) const;
+        void removeDeadEnemies();
 
     public:
         World();
@@ -34,6 +35,7 @@ namespace rl {
 
         bool initializeMap(const std::string& mapFileName);
         std::optional<Position> findNearestFreePosition(Position startPos) const;
+        std::vector<Position> findPath(Position from, Position to) const;
         std::weak_ptr<PlayerCharacter> getPlayerCharacter() const;
         const std::vector<std::shared_ptr<Actor>>& getActors() const;
         const std::vector<std::shared_ptr<Character>>& getCharacters() const;

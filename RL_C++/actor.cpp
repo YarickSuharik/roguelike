@@ -32,6 +32,7 @@ namespace rl {
 
     Position Actor::getActorLocation() const { return m_position; }
     std::string Actor::getActorName() const { return m_actorName; }
+    std::weak_ptr<World> Actor::getWorldContext() const { return m_worldContext; }
     std::string Actor::getSymbol() const { return m_symbol; }
 
 }
