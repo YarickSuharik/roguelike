@@ -1,5 +1,6 @@
 #include "world.hpp"
 #include "actor.hpp"
+#include "base_controller.hpp"
 #include "camera.hpp"
 #include "player_character.hpp"
 #include "skeleton.hpp"
@@ -65,28 +66,22 @@ namespace rl {
     }
 
     World::World()
-        : m_mapWidth(0), m_mapHeight(0) {}
+        : m_mapWidth(0), m_mapHeight(0),
+          m_camera(std::make_shared<Camera>(Position(0, 0), 41, 31)) {}
 
     World::~World() {
         clearWorldData();
     }
 
     void World::clearWorldData() {
-        m_tileMap.reset();
+        m_tileMap.clear();
         m_actors.clear();
+        m_characters.clear();
         m_mapWidth = 0;
         m_mapHeight = 0;
-        m_cameraContext.reset();
         m_playerCharacter.reset();
-    }
-
-    void World::registerCamera(const std::weak_ptr<Camera>& camera) {
-        m_cameraContext = camera;
-    }
-
-    void World::notifyCameraRefresh() const {
-        if (auto camera = m_cameraContext.lock()) {
-            camera->refresh();
+        if (m_camera) {
+            m_camera->setTrackedActor({});
         }
     }
 
@@ -153,7 +148,10 @@ namespace rl {
 
         m_mapHeight = static_cast<int>(parsedLines.size());
         m_mapWidth = maxWidth;
-        m_tileMap = std::make_unique<std::string[]>(m_mapWidth * m_mapHeight);
+        m_tileMap.assign(
+            static_cast<std::size_t>(m_mapWidth) * static_cast<std::size_t>(m_mapHeight),
+            " "
+        );
         std::vector<Position> playerSpawns;
         std::vector<Position> skeletonSpawns;
 
@@ -191,6 +189,11 @@ namespace rl {
             spawnActor<Skeleton>("Skeleton", position, "S");
         }
 
+        if (m_camera) {
+            m_camera->setTrackedActor(m_playerCharacter);
+            m_camera->refresh(*this);
+        }
+
         return true;
     }
 
@@ -200,6 +203,24 @@ namespace rl {
 
     const std::vector<std::shared_ptr<Actor>>& World::getActors() const {
         return m_actors;
+    }
+
+    const std::vector<std::shared_ptr<Character>>& World::getCharacters() const {
+        return m_characters;
+    }
+
+    void World::runGame() {
+        while (!m_playerCharacter.expired()) {
+            for (const auto& character : m_characters) {
+                if (auto controller = character->getController()) {
+                    controller->update();
+                }
+            }
+
+            if (m_camera) {
+                m_camera->refresh(*this);
+            }
+        }
     }
 
     std::optional<Position> World::findNearestFreePosition(Position startPos) const {
@@ -266,7 +287,7 @@ namespace rl {
             return CellContent(true, {});
         }
 
-        if (!m_tileMap) {
+        if (m_tileMap.empty()) {
             return CellContent(true, {});
         }
 
@@ -304,7 +325,7 @@ namespace rl {
     }
 
     std::string World::getTileAt(Position pos) const {
-        if (pos.x < 0 || pos.x >= m_mapWidth || pos.y < 0 || pos.y >= m_mapHeight || !m_tileMap) {
+        if (pos.x < 0 || pos.x >= m_mapWidth || pos.y < 0 || pos.y >= m_mapHeight || m_tileMap.empty()) {
             return " ";
         }
         return m_tileMap[pos.y * m_mapWidth + pos.x];

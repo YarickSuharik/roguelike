@@ -27,8 +27,6 @@ namespace rl {
         }
 
         m_position = newPos;
-        world->notifyCameraRefresh();
-
         return true;
     }
 
