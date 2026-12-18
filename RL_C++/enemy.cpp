@@ -1,4 +1,5 @@
 #include "enemy.hpp"
+#include "ai_controller.hpp"
 #include "combat.hpp"
 #include "item_factory.hpp"
 #include "player_character.hpp"
@@ -8,7 +9,13 @@
 namespace rl {
 
     Enemy::Enemy(std::string name, Position startPos, const std::weak_ptr<World>& worldContext, std::string symbol)
-        : Character(std::move(name), startPos, worldContext, std::move(symbol)) {
+        : Character(std::move(name), startPos, worldContext, std::move(symbol)) {}
+
+    void Enemy::onSpawned() {
+        setController(std::make_unique<AIController>());
+    }
+
+    void Enemy::initializeRandomItems() {
         fillWithRandomItems(getInventory());
 
         static std::mt19937 generator(std::random_device{}());

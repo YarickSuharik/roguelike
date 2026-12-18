@@ -4,6 +4,7 @@
 #include "camera.hpp"
 #include "chest.hpp"
 #include "enemy.hpp"
+#include "enemy_factory.hpp"
 #include "extraction.hpp"
 #include "player_character.hpp"
 #include "skeleton.hpp"
@@ -15,6 +16,7 @@
 #include <iostream>
 #include <system_error>
 #include <thread>
+#include <utility>
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -159,7 +161,7 @@ namespace rl {
             " "
         );
         std::vector<Position> playerSpawns;
-        std::vector<Position> skeletonSpawns;
+        std::vector<std::pair<Position, char>> enemySpawns;
         std::vector<Position> chestSpawns;
         std::vector<Position> extractionSpawns;
 
@@ -176,8 +178,9 @@ namespace rl {
                     playerSpawns.emplace_back(x, y);
                     m_tileMap[y * m_mapWidth + x] = " ";
                 }
-                else if (symbol == "E") {
-                    skeletonSpawns.emplace_back(x, y);
+                else if (symbol == "E" ||
+                         (symbol.size() == 1 && findEnemyTemplate(symbol[0]) != nullptr)) {
+                    enemySpawns.emplace_back(Position(x, y), symbol[0]);
                     m_tileMap[y * m_mapWidth + x] = " ";
                 }
                 else if (symbol == "C") {
@@ -201,8 +204,31 @@ namespace rl {
             }
         }
 
-        for (const Position& position : skeletonSpawns) {
-            spawnActor<Skeleton>("Skeleton", position, "S");
+        for (const auto& [position, marker] : enemySpawns) {
+            const EnemyTemplate* enemyData = marker == 'E'
+                ? &randomEnemyTemplate()
+                : findEnemyTemplate(marker);
+
+            if (!enemyData) {
+                continue;
+            }
+
+            auto enemy = spawnActor<Enemy>(
+                enemyData->name,
+                position,
+                std::string(1, enemyData->symbol)
+            );
+
+            if (auto spawned = enemy.lock()) {
+                spawned->setMaxHp(enemyData->maxHp);
+                spawned->setHp(static_cast<float>(enemyData->maxHp));
+                spawned->setHpRegen(enemyData->hpRegen);
+                spawned->setDamage(enemyData->damage);
+                spawned->setArmor(enemyData->armor);
+                spawned->setAggressionRadius(enemyData->aggressionRadius);
+                spawned->setSteps(enemyData->steps);
+                spawned->initializeRandomItems();
+            }
         }
 
         for (const Position& position : chestSpawns) {
@@ -244,35 +270,38 @@ namespace rl {
 
             for (const auto& character : turnCharacters) {
                 Enemy* enemy = dynamic_cast<Enemy*>(character.get());
-                if (enemy && enemy->isDead()) {
-                    continue;
-                }
-
-                auto controller = character->getController();
-                if (!controller) {
-                    continue;
-                }
-
                 bool isEnemy = enemy != nullptr;
-                bool visible = isEnemy && m_camera && m_camera->isVisible(character->getActorLocation());
 
-                if (visible) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-                }
+                for (int step = 0; step < character->getSteps(); ++step) {
+                    if (character->isDead()) {
+                        break;
+                    }
 
-                controller->update();
-                removeDeadActors();
+                    auto controller = character->getController();
+                    if (!controller) {
+                        break;
+                    }
 
-                if (m_extracted) {
-                    return;
-                }
+                    bool visible = isEnemy && m_camera && m_camera->isVisible(character->getActorLocation());
 
-                if (auto currentPlayer = m_playerCharacter.lock(); !currentPlayer || currentPlayer->isDead()) {
-                    return;
-                }
+                    if (visible) {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    }
 
-                if (m_camera && (!isEnemy || visible)) {
-                    m_camera->refresh(*this);
+                    controller->update();
+                    removeDeadActors();
+
+                    if (m_extracted) {
+                        return;
+                    }
+
+                    if (auto currentPlayer = m_playerCharacter.lock(); !currentPlayer || currentPlayer->isDead()) {
+                        return;
+                    }
+
+                    if (m_camera && (!isEnemy || visible)) {
+                        m_camera->refresh(*this);
+                    }
                 }
             }
 

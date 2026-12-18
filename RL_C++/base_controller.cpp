@@ -16,9 +16,7 @@ namespace rl {
 
         if (!character) return;
 
-        for (int i = 0; i < character->getSteps() && !character->isDead(); ++i) {
-            makeStep();
-        }
+        makeStep();
     }
 
 }

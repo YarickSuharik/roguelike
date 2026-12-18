@@ -42,7 +42,9 @@ namespace rl {
         int getEscapeChance() const;
         int getSteps() const;
 
+        void setMaxHp(int maxHp);
         void setHp(float hp);
+        void setHpRegen(int hpRegen);
         void setDamage(int damage);
         void setArmor(int armor);
         void setActionPoints(int actionPoints);

@@ -64,8 +64,16 @@ namespace rl {
         return m_steps;
     }
 
+    void Character::setMaxHp(int maxHp) {
+        m_maxHp = std::max(1, maxHp);
+    }
+
     void Character::setHp(float hp) {
         m_hp = std::clamp(hp, 0.0f, static_cast<float>(m_maxHp));
+    }
+
+    void Character::setHpRegen(int hpRegen) {
+        m_hpRegen = std::max(0, hpRegen);
     }
 
     void Character::setDamage(int damage) {
