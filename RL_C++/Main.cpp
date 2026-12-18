@@ -5,6 +5,11 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <array>
+#include <algorithm>
+#include <iterator>
+#include <span>
+#include <ranges>
 #include "world.hpp"
 #include "actor.hpp"
 #include "character.hpp"
@@ -13,11 +18,9 @@
 #include "skeleton.hpp"
 #include "ai_controller.hpp"
 #include "player_controller.hpp"
-#include "i_configurable.hpp"
-#include "controller_list.hpp"
 #include "camera.hpp"
 #include "position.hpp"
-#include "numeric_utils.hpp"
+#include "loot_drop.hpp"
 
 namespace {
 
@@ -30,97 +33,191 @@ namespace {
         _getch();
     }
 
-    void demoFindActor(const std::shared_ptr<rl::World>& world) {
-        std::cout << "\n=== overloaded findActor ===\n";
+    void demoContainers(const std::shared_ptr<rl::World>& world) {
+        std::cout << "\n=== containers ===\n";
 
-        auto spawned = world->spawnActor<rl::Skeleton>("SearchSkeleton", rl::Position(18, 4), "S");
-        auto skeleton = spawned.lock();
+        std::array<std::string, 3> actions = { "move", "attack", "loot" };
+        std::cout << "array actions: " << actions[0] << ", " << actions[1] << ", " << actions[2] << "\n";
 
-        auto byName = world->findActor("SearchSkeleton");
-        auto byPosition = world->findActor(rl::Position(18, 4));
+        std::vector<std::unique_ptr<rl::BaseController>> controllers;
+        controllers.push_back(std::make_unique<rl::PlayerController>());
+        controllers.push_back(std::make_unique<rl::AIController>());
 
-        if (byName) {
-            std::cout << "found by name: " << byName->getActorName()
-                      << " at (" << byName->getActorLocation().x << ", " << byName->getActorLocation().y << ")\n";
-        }
+        std::span<const std::unique_ptr<rl::BaseController>> controllerView(controllers);
+        std::cout << "vector of BaseController: " << controllers.size()
+                  << ", span size: " << controllerView.size() << "\n";
+        std::cout << "first controller: " << *controllerView[0] << "\n";
+        std::cout << "second controller: " << *controllerView[1] << "\n";
 
-        if (byPosition) {
-            std::cout << "found by position: " << byPosition->getActorName()
-                      << " at (" << byPosition->getActorLocation().x << ", " << byPosition->getActorLocation().y << ")\n";
-        }
+        world->logTurn("hero spawned");
+        world->logTurn("skeleton moves");
+        std::cout << "turn log: ";
+        std::copy(world->getTurnLog().begin(), world->getTurnLog().end(),
+                  std::ostream_iterator<std::string>(std::cout, " | "));
+        std::cout << "\n";
 
+        std::vector<std::string> priceLines;
+        std::transform(world->getLootPrices().begin(), world->getLootPrices().end(),
+                       std::back_inserter(priceLines),
+                       [](const auto& entry) {
+                           return entry.first + "=" + std::to_string(entry.second);
+                       });
+        std::cout << "loot prices: ";
+        std::copy(priceLines.begin(), priceLines.end(),
+                  std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+        std::cout << "price of gold: " << world->getLootPrice("gold") << "\n";
+    }
+
+    void demoAlgorithms() {
+        std::cout << "\n=== algorithms ===\n";
+
+        std::vector<std::unique_ptr<rl::Skeleton>> skeletons;
+        skeletons.push_back(std::make_unique<rl::Skeleton>("Alpha", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "bone"));
+        skeletons.push_back(std::make_unique<rl::Skeleton>("Beta", rl::Position(1, 0), std::weak_ptr<rl::World>(), "S", "gold"));
+        skeletons.push_back(std::make_unique<rl::Skeleton>("Gamma", rl::Position(2, 0), std::weak_ptr<rl::World>(), "S", "bone gold"));
+        skeletons.push_back(std::make_unique<rl::Skeleton>("Delta", rl::Position(3, 0), std::weak_ptr<rl::World>(), "S", "gem"));
+
+        auto minIt = std::min_element(skeletons.begin(), skeletons.end(),
+            [](const auto& a, const auto& b) { return a->getInventoryNumber() < b->getInventoryNumber(); });
+        auto maxIt = std::max_element(skeletons.begin(), skeletons.end(),
+            [](const auto& a, const auto& b) { return a->getLoot().size() < b->getLoot().size(); });
+        std::cout << "min inventory: " << (*minIt)->getActorName() << " #" << (*minIt)->getInventoryNumber() << "\n";
+        std::cout << "max loot length: " << (*maxIt)->getActorName() << " (" << (*maxIt)->getLoot().size() << ")\n";
+
+        std::vector<std::string> names = { "Alpha", "Beta", "Gamma", "Delta" };
+        auto nameIt = std::find(names.begin(), names.end(), "Gamma");
+        std::cout << "find name Gamma: " << (nameIt != names.end() ? *nameIt : "not found") << "\n";
+
+        auto goldIt = std::find_if(skeletons.begin(), skeletons.end(),
+            [](const auto& skeleton) { return skeleton->hasLoot("gold"); });
+        std::cout << "find_if loot gold: " << (*goldIt)->getActorName() << "\n";
+
+        std::vector<std::string> lootItems = { "bone", "gold", "gem" };
+        std::vector<std::string> copiedLoot(lootItems.size());
+        std::copy(lootItems.begin(), lootItems.end(), copiedLoot.begin());
+        std::vector<std::string> goldItems;
+        std::copy_if(lootItems.begin(), lootItems.end(), std::back_inserter(goldItems),
+            [](const std::string& item) { return item == "gold"; });
+        std::cout << "copied loot: ";
+        std::copy(copiedLoot.begin(), copiedLoot.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+        std::cout << "copy_if gold: ";
+        std::copy(goldItems.begin(), goldItems.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+
+        std::vector<std::string> removable = { "bone", "gold", "gem", "gold" };
+        removable.erase(std::remove(removable.begin(), removable.end(), "gold"), removable.end());
+        std::erase_if(removable, [](const std::string& item) { return item == "bone"; });
+        std::cout << "after remove/erase_if: ";
+        std::copy(removable.begin(), removable.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+
+        std::sort(skeletons.begin(), skeletons.end(),
+            [](const auto& a, const auto& b) { return a->getLoot() < b->getLoot(); });
+        std::vector<std::string> sortedNames;
+        std::transform(skeletons.begin(), skeletons.end(), std::back_inserter(sortedNames),
+            [](const auto& skeleton) { return skeleton->getActorName() + ":" + skeleton->getLoot(); });
+        std::cout << "sorted by loot: ";
+        std::copy(sortedNames.begin(), sortedNames.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+
+        auto goldenView = skeletons | std::views::filter([](const auto& skeleton) { return skeleton->hasLoot("gold"); })
+                                   | std::views::transform([](const auto& skeleton) { return skeleton->getActorName(); });
+        std::vector<std::string> goldenNames;
+        std::ranges::copy(goldenView, std::back_inserter(goldenNames));
+        std::cout << "views filter/transform: ";
+        std::copy(goldenNames.begin(), goldenNames.end(), std::ostream_iterator<std::string>(std::cout, ", "));
+        std::cout << "\n";
+
+        std::vector<std::size_t> lootLengths;
+        std::transform(skeletons.begin(), skeletons.end(), std::back_inserter(lootLengths),
+            [](const auto& skeleton) { return skeleton->getLoot().size(); });
+        std::cout << "loot lengths: ";
+        std::copy(lootLengths.begin(), lootLengths.end(), std::ostream_iterator<std::size_t>(std::cout, ", "));
+        std::cout << "\n";
+
+        bool anyGem = std::any_of(skeletons.begin(), skeletons.end(),
+            [](const auto& skeleton) { return skeleton->hasLoot("gem"); });
+        std::cout << "any_of gem: " << std::boolalpha << anyGem << "\n";
+    }
+
+    void demoVariant() {
+        std::cout << "\n=== variant ===\n";
+
+        std::vector<rl::LootDrop> drops = { std::string("bone"), 25, std::string("gem"), 10 };
+        std::vector<std::string> descriptions;
+        std::transform(drops.begin(), drops.end(), std::back_inserter(descriptions),
+            [](const rl::LootDrop& drop) { return rl::describeLootDrop(drop); });
+
+        std::copy(descriptions.begin(), descriptions.end(),
+                  std::ostream_iterator<std::string>(std::cout, "\n"));
+    }
+
+    void demoCaptures(const std::shared_ptr<rl::World>& world) {
+        std::cout << "\n=== captures ===\n";
+
+        int counter = 1;
+        auto byValue = [counter]() { return counter; };
+        auto byReference = [&counter]() { return counter; };
+        counter = 42;
+        std::cout << "capture by value: " << byValue() << ", by reference: " << byReference() << "\n";
+
+        auto heroSpawned = world->spawnActor<rl::PlayerCharacter>("CaptureHero", rl::Position(5, 4), "@");
+        auto skeletonSpawned = world->spawnActor<rl::Skeleton>("CaptureSkeleton", rl::Position(18, 4), "S");
+        auto hero = heroSpawned.lock();
+        auto skeleton = skeletonSpawned.lock();
+
+        std::vector<std::string> descriptions = world->describeActors();
+        std::cout << "actors described with [this]:\n";
+        std::copy(descriptions.begin(), descriptions.end(),
+                  std::ostream_iterator<std::string>(std::cout, "\n"));
+
+        world->destroyActor(hero.get());
         world->destroyActor(skeleton.get());
     }
 
-    void demoOperators() {
-        std::cout << "\n=== operator overloading ===\n";
+    void demoFunctionField() {
+        std::cout << "\n=== std::function field ===\n";
 
-        rl::Position a(2, 3);
-        rl::Position b(4, 5);
-        rl::Position sum = a + b;
+        rl::Skeleton skeleton("FuncSkeleton", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
+        skeleton.setBehavior([](const rl::Skeleton& s) {
+            return s.getActorName() + " guards " + s.getLoot();
+        });
+        std::cout << "behavior: " << skeleton.act() << "\n";
 
-        std::cout << "a + b = (" << sum.x << ", " << sum.y << ")\n";
-
-        a += b;
-        std::cout << "a += b -> (" << a.x << ", " << a.y << ")\n";
-        std::cout << std::boolalpha;
-        std::cout << "a == b: " << (a == b) << "\n";
-
-        rl::Skeleton first("First", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "bone");
-        rl::Skeleton second("Second", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
-
-        std::cout << "first == second: " << (first == second) << "\n";
-        std::cout << "first < second: " << (first < second) << "\n";
-        std::cout << "second > first: " << (second > first) << "\n";
-
-        auto order = first <=> second;
-        std::cout << "first <=> second: " << (order < 0 ? "less" : (order > 0 ? "greater" : "equal")) << "\n";
+        skeleton.setBehavior([](const rl::Skeleton& s) {
+            return s.getActorName() + " flees with " + s.getLoot();
+        });
+        std::cout << "behavior: " << skeleton.act() << "\n";
     }
 
-    void demoOutputOperators() {
-        std::cout << "\n=== output operators ===\n";
+    void demoGenericLambda() {
+        std::cout << "\n=== generic lambda ===\n";
 
-        rl::Skeleton skeleton("Printed", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
-        std::cout << skeleton << "\n";
+        auto printValue = [](const auto& value) {
+            std::cout << "value: " << value << "\n";
+        };
 
-        std::unique_ptr<rl::BaseController> controller = std::make_unique<rl::AIController>();
-        rl::BaseController& base = *controller;
-        std::cout << base << "\n";
-    }
+        printValue(7);
+        printValue(std::string("loot"));
 
-    void demoTemplateFunction() {
-        std::cout << "\n=== template function ===\n";
+        rl::Skeleton skeleton("GenericSkeleton", rl::Position(0, 0), std::weak_ptr<rl::World>(), "S", "gold");
+        printValue(skeleton);
 
-        std::vector<int> integers = { 1, 2, 3 };
-        std::vector<double> doubles = { 1.5, 2.5, 3.0 };
-
-        std::cout << "sum of ints: " << rl::sumValues(integers) << "\n";
-        std::cout << "sum of doubles: " << rl::sumValues(doubles) << "\n";
-    }
-
-    void demoControllerList() {
-        std::cout << "\n=== template class ControllerList ===\n";
-
-        rl::ControllerList<rl::PlayerController> players;
-        players.add(std::make_unique<rl::PlayerController>());
-        players.add(std::make_unique<rl::PlayerController>());
-
-        rl::ControllerList<rl::AIController> enemies;
-        enemies.add(std::make_unique<rl::AIController>());
-        enemies.add(std::make_unique<rl::AIController>());
-
-        std::cout << "players: " << players.size() << "\n";
-        std::cout << "enemies: " << enemies.size() << "\n";
-        std::cout << "first player controller: " << *players.at(0) << "\n";
-        std::cout << "first enemy controller: " << *enemies.at(0) << "\n";
-
-        std::cout << "PlayerController in players: " << players.countOf<rl::PlayerController>() << "\n";
-        std::cout << "AIController in enemies: " << enemies.countOf<rl::AIController>() << "\n";
-        std::cout << "PlayerController in enemies: " << enemies.countOf<rl::PlayerController>() << "\n";
-        std::cout << "IConfigurable in enemies: " << enemies.countOf<rl::IConfigurable>() << "\n";
+        auto containerSize = [](const auto& container) { return container.size(); };
+        std::array<int, 2> tinyArray = { 1, 2 };
+        std::vector<int> larger = { 1, 2, 3 };
+        std::cout << "array size: " << containerSize(tinyArray) << ", vector size: " << containerSize(larger) << "\n";
     }
 
 }
+
+
+
+
+
+
 int main(int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
 
@@ -139,23 +236,27 @@ int main(int argc, char* argv[]) {
     }
 
     system("cls");
-    demoFindActor(gameWorld);
-    pauseBetweenDemos("see operator overloading");
+    demoContainers(gameWorld);
+    pauseBetweenDemos("see algorithms");
 
     system("cls");
-    demoOperators();
-    pauseBetweenDemos("see output operators");
+    demoAlgorithms();
+    pauseBetweenDemos("see variant");
 
     system("cls");
-    demoOutputOperators();
-    pauseBetweenDemos("see template function");
+    demoVariant();
+    pauseBetweenDemos("see captures");
 
     system("cls");
-    demoTemplateFunction();
-    pauseBetweenDemos("see template class");
+    demoCaptures(gameWorld);
+    pauseBetweenDemos("see function field");
 
     system("cls");
-    demoControllerList();
+    demoFunctionField();
+    pauseBetweenDemos("see generic lambda");
+
+    system("cls");
+    demoGenericLambda();
     pauseBetweenDemos("start the game");
 
     if (g_demoOnly) {

@@ -26,13 +26,13 @@ namespace rl {
     }
 
     Skeleton::Skeleton(const Skeleton& other)
-        : Character(other), m_loot(other.m_loot) {
+        : Character(other), m_loot(other.m_loot), m_behavior(other.m_behavior) {
         m_inventoryNumber = ++s_createdCount;
         std::cout << "[Skeleton] Copy constructor: " << getActorName() << "\n";
     }
 
     Skeleton::Skeleton(Skeleton&& other) noexcept
-        : Character(std::move(other)), m_loot(std::move(other.m_loot)) {
+        : Character(std::move(other)), m_loot(std::move(other.m_loot)), m_behavior(std::move(other.m_behavior)) {
         m_inventoryNumber = ++s_createdCount;
         std::cout << "[Skeleton] Move constructor: " << getActorName() << "\n";
     }
@@ -41,6 +41,7 @@ namespace rl {
         if (this != &other) {
             Character::operator=(other);
             m_loot = other.m_loot;
+            m_behavior = other.m_behavior;
         }
 
         std::cout << "[Skeleton] Copy assignment: " << getActorName() << "\n";
@@ -51,6 +52,7 @@ namespace rl {
         if (this != &other) {
             Character::operator=(std::move(other));
             m_loot = std::move(other.m_loot);
+            m_behavior = std::move(other.m_behavior);
         }
 
         std::cout << "[Skeleton] Move assignment: " << getActorName() << "\n";
@@ -129,6 +131,14 @@ namespace rl {
 
     void Skeleton::shareLootWith(Skeleton& other) const {
         other.takeLootFrom(*this);
+    }
+
+    void Skeleton::setBehavior(std::function<std::string(const Skeleton&)> behavior) {
+        m_behavior = std::move(behavior);
+    }
+
+    std::string Skeleton::act() const {
+        return m_behavior ? m_behavior(*this) : "idle";
     }
 
     bool Skeleton::operator==(const Skeleton& other) const {

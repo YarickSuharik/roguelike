@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 
 namespace rl {
 
     World::World()
-        : m_mapWidth(0), m_mapHeight(0) {}
+        : m_mapWidth(0), m_mapHeight(0),
+          m_lootPrices{ {"bone", 1}, {"gold", 10}, {"gem", 50} } {}
 
     World::~World() {
         clearWorldData();
@@ -155,13 +157,13 @@ namespace rl {
     }
 
     std::shared_ptr<Actor> World::getActorAt(Position pos) const {
-        for (const auto& actor : m_actors) {
-            Position actorPos = actor->getActorLocation();
-            if (actorPos.x == pos.x && actorPos.y == pos.y) {
-                return actor;
-            }
-        }
-        return nullptr;
+        auto it = std::find_if(m_actors.begin(), m_actors.end(),
+            [pos](const std::shared_ptr<Actor>& actor) {
+                if (!actor) return false;
+                Position actorPos = actor->getActorLocation();
+                return actorPos.x == pos.x && actorPos.y == pos.y;
+            });
+        return it != m_actors.end() ? *it : nullptr;
     }
 
     std::string World::getTileAt(Position pos) const {
@@ -169,6 +171,37 @@ namespace rl {
             return " ";
         }
         return m_tileMap[pos.y * m_mapWidth + pos.x];
+    }
+
+    void World::logTurn(const std::string& event) {
+        m_turnLog.push_back(event);
+    }
+
+    const std::list<std::string>& World::getTurnLog() const {
+        return m_turnLog;
+    }
+
+    int World::getLootPrice(const std::string& item) const {
+        auto it = m_lootPrices.find(item);
+        return it != m_lootPrices.end() ? it->second : 0;
+    }
+
+    const std::map<std::string, int>& World::getLootPrices() const {
+        return m_lootPrices;
+    }
+
+    std::vector<std::string> World::describeActors() const {
+        std::vector<std::string> descriptions;
+        descriptions.reserve(m_actors.size());
+
+        std::transform(m_actors.begin(), m_actors.end(), std::back_inserter(descriptions),
+            [this](const std::shared_ptr<Actor>& actor) {
+                Position pos = actor->getActorLocation();
+                return actor->getActorName() + " at (" + std::to_string(pos.x) + ", " +
+                       std::to_string(pos.y) + ") tile=" + getTileAt(pos);
+            });
+
+        return descriptions;
     }
 
     int World::getWidth() const { return m_mapWidth; }
@@ -179,13 +212,11 @@ namespace rl {
     }
 
     std::shared_ptr<Actor> World::findActor(const std::string& name) const {
-        for (const auto& actor : m_actors) {
-            if (actor && actor->getActorName() == name) {
-                return actor;
-            }
-        }
-
-        return nullptr;
+        auto it = std::find_if(m_actors.begin(), m_actors.end(),
+            [&name](const std::shared_ptr<Actor>& actor) {
+                return actor && actor->getActorName() == name;
+            });
+        return it != m_actors.end() ? *it : nullptr;
     }
 
     std::shared_ptr<Actor> World::findActor(Position position) const {
