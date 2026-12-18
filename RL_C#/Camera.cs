@@ -2,65 +2,76 @@ using System.Text;
 
 namespace RL;
 
-public class Camera
+public sealed class Camera
 {
-    private readonly World world;
+    private readonly int width;
+    private readonly int height;
 
-    public Position Location { get; set; }
-    public int Width { get; }
-    public int Height { get; }
-    public Actor? TrackedActor { get; set; }
-
-    public Camera(Position startPosition, int width, int height, World worldContext)
+    public Camera(Position startPosition, int width, int height)
     {
         Location = startPosition;
-        Width = width;
-        Height = height;
-        world = worldContext;
+        this.width = width;
+        this.height = height;
     }
 
-    public void Refresh()
+    public Position Location { get; set; }
+    public Actor? TrackedActor { get; set; }
+
+    public void Refresh(World world)
     {
         int startX = Location.X;
         int startY = Location.Y;
 
         if (TrackedActor is not null)
         {
-            startX = TrackedActor.Location.X - Width / 2;
-            startY = TrackedActor.Location.Y - Height / 2;
+            startX = TrackedActor.Location.X - width / 2;
+            startY = TrackedActor.Location.Y - height / 2;
         }
 
-        var buffer = new char[Height, Width];
+        char[] snapshot = new char[width * height];
+        Array.Fill(snapshot, ' ');
 
-        for (int y = 0; y < Height; y++)
+        for (int y = 0; y < height; y++)
         {
-            for (int x = 0; x < Width; x++)
+            for (int x = 0; x < width; x++)
             {
-                var position = new Position(startX + x, startY + y);
-                CellContent content = world.GetObjectOnPos(position);
-                buffer[y, x] = content.Actor?.Symbol ?? world.GetTile(position);
+                snapshot[y * width + x] = world.GetTileAt(new Position(startX + x, startY + y));
             }
         }
 
-        var builder = new StringBuilder();
-        for (int y = 0; y < Height; y++)
+        foreach (Actor actor in world.Actors)
         {
-            for (int x = 0; x < Width; x++)
+            int x = actor.Location.X - startX;
+            int y = actor.Location.Y - startY;
+            if (x >= 0 && x < width && y >= 0 && y < height)
             {
-                builder.Append(buffer[y, x]);
+                snapshot[y * width + x] = actor.Symbol;
             }
-            builder.Append('\n');
         }
 
-        try
+        var frame = new StringBuilder(height * (width + 1));
+        for (int y = 0; y < height; y++)
         {
-            Console.Clear();
-        }
-        catch (IOException)
-        {
-            // при перенаправленном выводе очистка консоли недоступна
+            frame.Append(snapshot, y * width, width);
+            frame.Append('\n');
         }
 
-        Console.Write(builder.ToString());
+        Ui.ClearScreen();
+        Console.Write(frame.ToString());
+    }
+
+    public bool IsVisible(Position position)
+    {
+        int startX = Location.X;
+        int startY = Location.Y;
+
+        if (TrackedActor is not null)
+        {
+            startX = TrackedActor.Location.X - width / 2;
+            startY = TrackedActor.Location.Y - height / 2;
+        }
+
+        return position.X >= startX && position.X < startX + width &&
+               position.Y >= startY && position.Y < startY + height;
     }
 }
