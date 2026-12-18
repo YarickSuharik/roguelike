@@ -60,7 +60,7 @@ int main() {
         }
 
         rl::InventoryScreen::show(*profile, true);
-        rl::SaveFile::save(*profile);
+        rl::SaveFile::save(*profile, profile->getInventory());
 
         std::optional<std::string> mapFileName = menu.showMapSelection();
         if (!mapFileName) {
@@ -79,12 +79,15 @@ int main() {
             continue;
         }
 
-        rl::SaveFile::load(*player);
+        rl::SaveFile::load(*player, false);
         player->restoreHp();
         gameWorld->runGame();
 
         if (gameWorld->wasExtracted()) {
-            rl::SaveFile::save(*player);
+            rl::SaveFile::save(*player, profile->getInventory(), &player->getInventory());
+        }
+        else if (player->isDead()) {
+            rl::SaveFile::save(*profile, profile->getInventory(), nullptr, false);
         }
     }
 

@@ -78,7 +78,7 @@ namespace rl {
 
     }
 
-    void SaveFile::load(Character& character) {
+    void SaveFile::load(Character& character, bool loadStorage) {
         character.getInventory().clear();
 
         std::filesystem::path path = findSaveFile(false);
@@ -116,6 +116,10 @@ namespace rl {
             std::string itemName = value.substr(typeSeparator + 1);
 
             if (key == "storage") {
+                if (!loadStorage) {
+                    continue;
+                }
+
                 std::unique_ptr<Item> item = createItemByTypeName(typeName, itemName);
                 if (item) {
                     character.getInventory().addItem(std::move(item));
@@ -127,7 +131,12 @@ namespace rl {
         }
     }
 
-    void SaveFile::save(const Character& character) {
+    void SaveFile::save(
+        const Character& character,
+        const Inventory& storage,
+        const Inventory* extraStorage,
+        bool saveEquipment
+    ) {
         std::filesystem::path path = findSaveFile(true);
         if (path.empty()) {
             return;
@@ -146,15 +155,23 @@ namespace rl {
             }
         };
 
-        writeItem("weapon", inventory.getWeapon());
-        writeItem("armor", inventory.getArmor());
+        if (saveEquipment) {
+            writeItem("weapon", inventory.getWeapon());
+            writeItem("armor", inventory.getArmor());
 
-        for (std::size_t i = 0; i < 4; ++i) {
-            writeItem("artifact", inventory.getArtifact(i));
+            for (std::size_t i = 0; i < 4; ++i) {
+                writeItem("artifact", inventory.getArtifact(i));
+            }
         }
 
-        for (const std::unique_ptr<Item>& item : inventory.getItems()) {
+        for (const std::unique_ptr<Item>& item : storage.getItems()) {
             writeItem("storage", item.get());
+        }
+
+        if (extraStorage) {
+            for (const std::unique_ptr<Item>& item : extraStorage->getItems()) {
+                writeItem("storage", item.get());
+            }
         }
     }
 
