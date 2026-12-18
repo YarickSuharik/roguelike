@@ -7,6 +7,7 @@
 #include "enemy_factory.hpp"
 #include "extraction.hpp"
 #include "player_character.hpp"
+#include "room.hpp"
 #include "skeleton.hpp"
 #include <algorithm>
 #include <chrono>
@@ -88,12 +89,20 @@ namespace rl {
         m_mapHeight = 0;
         m_playerCharacter.reset();
         m_extracted = false;
+        m_currentMapFileName.clear();
+        m_returnMapFileName.clear();
+        m_returnPosition = Position();
+        m_inRoom = false;
+        m_mapChanged = false;
+        m_pendingRoom = nullptr;
+        m_pendingRoomDirection = Position();
+        m_pendingRoomExit = false;
         if (m_camera) {
             m_camera->setTrackedActor({});
         }
     }
 
-    bool World::initializeMap(const std::string& mapFileName) {
+    bool World::initializeMap(const std::string& mapFileName, bool asRoom, bool spawnPlayer) {
         clearWorldData();
 
         std::filesystem::path fullPath = findMapFile(mapFileName);
@@ -164,6 +173,7 @@ namespace rl {
         std::vector<std::pair<Position, char>> enemySpawns;
         std::vector<Position> chestSpawns;
         std::vector<Position> extractionSpawns;
+        std::vector<Position> roomSpawns;
 
         for (int y = 0; y < m_mapHeight; ++y) {
             const auto& currentLine = parsedLines[y];
@@ -191,16 +201,22 @@ namespace rl {
                     extractionSpawns.emplace_back(x, y);
                     m_tileMap[y * m_mapWidth + x] = " ";
                 }
+                else if (symbol == "R") {
+                    roomSpawns.emplace_back(x, y);
+                    m_tileMap[y * m_mapWidth + x] = " ";
+                }
                 else {
                     m_tileMap[y * m_mapWidth + x] = symbol;
                 }
             }
         }
 
-        for (const Position& position : playerSpawns) {
-            auto player = spawnActor<PlayerCharacter>("Player", position, "@");
-            if (!player.expired()) {
-                m_playerCharacter = player;
+        if (spawnPlayer) {
+            for (const Position& position : playerSpawns) {
+                auto player = spawnActor<PlayerCharacter>("Player", position, "@");
+                if (!player.expired()) {
+                    m_playerCharacter = player;
+                }
             }
         }
 
@@ -239,6 +255,21 @@ namespace rl {
             spawnActor<Extraction>("Extraction", position, "X");
         }
 
+        for (const Position& position : roomSpawns) {
+            auto room = spawnActor<Room>("Room", position, "R");
+            if (auto spawnedRoom = room.lock()) {
+                if (asRoom) {
+                    spawnedRoom->setReturnRoom(true);
+                }
+                else {
+                    spawnedRoom->setRoomFileName(Room::randomRoomFileName());
+                }
+            }
+        }
+
+        m_currentMapFileName = mapFileName;
+        m_inRoom = asRoom;
+
         if (m_camera) {
             m_camera->setTrackedActor(m_playerCharacter);
             m_camera->refresh(*this);
@@ -267,6 +298,7 @@ namespace rl {
             }
 
             std::vector<std::shared_ptr<Character>> turnCharacters = m_characters;
+            bool mapChanged = false;
 
             for (const auto& character : turnCharacters) {
                 Enemy* enemy = dynamic_cast<Enemy*>(character.get());
@@ -290,6 +322,13 @@ namespace rl {
 
                     controller->update();
                     removeDeadActors();
+                    processPendingRoomTransition();
+
+                    if (m_mapChanged) {
+                        m_mapChanged = false;
+                        mapChanged = true;
+                        break;
+                    }
 
                     if (m_extracted) {
                         return;
@@ -303,6 +342,14 @@ namespace rl {
                         m_camera->refresh(*this);
                     }
                 }
+
+                if (mapChanged) {
+                    break;
+                }
+            }
+
+            if (mapChanged) {
+                continue;
             }
 
             for (const auto& character : m_characters) {
@@ -323,6 +370,127 @@ namespace rl {
 
     bool World::wasExtracted() const {
         return m_extracted;
+    }
+
+    void World::queueRoomEntry(Room& room, Position direction) {
+        m_pendingRoom = &room;
+        m_pendingRoomDirection = direction;
+    }
+
+    void World::queueRoomExit() {
+        m_pendingRoomExit = true;
+    }
+
+    void World::processPendingRoomTransition() {
+        if (m_pendingRoomExit) {
+            m_pendingRoomExit = false;
+            exitRoom();
+            return;
+        }
+
+        if (m_pendingRoom) {
+            Room* room = m_pendingRoom;
+            m_pendingRoom = nullptr;
+            enterRoom(*room, m_pendingRoomDirection);
+        }
+    }
+
+    void World::enterRoom(Room& room, Position direction) {
+        auto player = m_playerCharacter.lock();
+        if (!player) {
+            return;
+        }
+
+        std::string roomMap = room.getRoomFileName();
+        if (roomMap.empty()) {
+            roomMap = Room::randomRoomFileName();
+        }
+
+        std::string returnMap = m_currentMapFileName;
+        Position returnPosition(
+            room.getActorLocation().x + direction.x,
+            room.getActorLocation().y + direction.y
+        );
+
+        if (!initializeMap(roomMap, true, false)) {
+            initializeMap(returnMap, false, false);
+            m_playerCharacter = player;
+            m_actors.push_back(player);
+            m_characters.push_back(player);
+            if (m_camera) {
+                m_camera->setTrackedActor(player);
+                m_camera->refresh(*this);
+            }
+            m_mapChanged = true;
+            return;
+        }
+
+        m_returnMapFileName = returnMap;
+        m_returnPosition = returnPosition;
+        m_inRoom = true;
+
+        Position roomRPosition(
+            m_mapWidth / 2,
+            m_mapHeight / 2
+        );
+        for (const auto& actor : m_actors) {
+            if (Room* roomActor = dynamic_cast<Room*>(actor.get()); roomActor && roomActor->isReturnRoom()) {
+                roomRPosition = roomActor->getActorLocation();
+                break;
+            }
+        }
+
+        Position spawnPosition(roomRPosition.x + direction.x, roomRPosition.y + direction.y);
+        if (!player->setActorLocation(spawnPosition)) {
+            if (auto freePosition = findNearestFreePosition(spawnPosition)) {
+                player->setActorLocation(*freePosition);
+            }
+        }
+
+        m_playerCharacter = player;
+        m_actors.push_back(player);
+        m_characters.push_back(player);
+
+        if (m_camera) {
+            m_camera->setTrackedActor(player);
+            m_camera->refresh(*this);
+        }
+
+        m_mapChanged = true;
+    }
+
+    void World::exitRoom() {
+        auto player = m_playerCharacter.lock();
+        if (!player || m_returnMapFileName.empty()) {
+            return;
+        }
+
+        std::string returnMap = m_returnMapFileName;
+        Position returnPosition = m_returnPosition;
+
+        if (!initializeMap(returnMap, false, false)) {
+            return;
+        }
+
+        if (!player->setActorLocation(returnPosition)) {
+            if (auto freePosition = findNearestFreePosition(returnPosition)) {
+                player->setActorLocation(*freePosition);
+            }
+        }
+
+        m_playerCharacter = player;
+        m_actors.push_back(player);
+        m_characters.push_back(player);
+        m_returnMapFileName.clear();
+        m_returnPosition = Position();
+        m_inRoom = false;
+
+        if (m_camera) {
+            m_camera->setTrackedActor(player);
+            m_camera->refresh(*this);
+        }
+
+        m_mapChanged = true;
     }
 
     void World::removeDeadActors() {

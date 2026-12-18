@@ -13,6 +13,7 @@ namespace rl {
     class Actor;
     class Camera;
     class PlayerCharacter;
+    class Room;
 
     // даёт weak_from_this(): актёры получают слабую ссылку на мир, не становясь его владельцами
     class World : public std::enable_shared_from_this<World> {
@@ -25,16 +26,27 @@ namespace rl {
         std::shared_ptr<Camera> m_camera;
         std::weak_ptr<PlayerCharacter> m_playerCharacter;
         bool m_extracted = false;
+        std::string m_currentMapFileName;
+        std::string m_returnMapFileName;
+        Position m_returnPosition;
+        bool m_inRoom = false;
+        bool m_mapChanged = false;
+        Room* m_pendingRoom = nullptr;
+        Position m_pendingRoomDirection;
+        bool m_pendingRoomExit = false;
 
         void clearWorldData();
         std::shared_ptr<Actor> getActorAt(Position pos) const;
         void removeDeadActors();
+        void processPendingRoomTransition();
+        void enterRoom(Room& room, Position direction);
+        void exitRoom();
 
     public:
         World();
         ~World();
 
-        bool initializeMap(const std::string& mapFileName);
+        bool initializeMap(const std::string& mapFileName, bool asRoom = false, bool spawnPlayer = true);
         std::optional<Position> findNearestFreePosition(Position startPos) const;
         std::vector<Position> findPath(Position from, Position to) const;
         std::weak_ptr<PlayerCharacter> getPlayerCharacter() const;
@@ -44,6 +56,8 @@ namespace rl {
         void refreshCamera();
         void requestExtract();
         bool wasExtracted() const;
+        void queueRoomEntry(Room& room, Position direction);
+        void queueRoomExit();
 
         template <typename T>
         std::weak_ptr<T> spawnActor(const std::string& name, Position startPos, const std::string& symbol) {
