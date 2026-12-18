@@ -1,23 +1,18 @@
-﻿#include "player_controller.hpp"
+#include "player_controller.hpp"
 #include "character.hpp"
-#include "position.hpp"
+#include "inventory_screen.hpp"
+#include "world.hpp"
+#include <Windows.h>
 #include <conio.h>
-#include <iostream>
 
 namespace rl {
-
-    PlayerController::PlayerController() : BaseController() {
-        std::cout << "[PlayerController] Constructor\n";
-    }
-
-    PlayerController::~PlayerController() {
-        std::cout << "[PlayerController] Destructor\n";
-    }
 
     void PlayerController::makeStep() {
         auto character = m_possessedCharacter.lock();
 
         if (!character) return;
+
+        FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
 
         while (true) {
             int key = _getch();
@@ -25,6 +20,14 @@ namespace rl {
             int dx = 0;
             int dy = 0;
             bool wantsToMove = false;
+
+            if (key == 'i' || key == 'I') {
+                if (auto world = character->getWorldContext().lock()) {
+                    InventoryScreen::show(*character);
+                    world->refreshCamera();
+                }
+                continue;
+            }
 
             switch (key) {
             case 'q': case 'Q': dx = -1; dy = -1; wantsToMove = true; break;
@@ -42,14 +45,6 @@ namespace rl {
                 return;
             }
         }
-    }
-
-    std::unique_ptr<BaseController> PlayerController::clone() const {
-        return std::make_unique<PlayerController>();
-    }
-
-    std::string PlayerController::describe() const {
-        return BaseController::describe() + " -> keyboard input";
     }
 
 }

@@ -1,58 +1,60 @@
-﻿#include "chase_player_behavior.hpp"
-#include "character.hpp"
+#include "chase_player_behavior.hpp"
+#include "enemy.hpp"
 #include "player_character.hpp"
 #include "world.hpp"
+#include <optional>
+#include <vector>
 
 namespace rl {
 
-    ChasePlayerBehavior::ChasePlayerBehavior() = default;
+    namespace {
 
-    ChasePlayerBehavior::~ChasePlayerBehavior() = default;
+        std::optional<Position> findNextPosition(Character& character) {
+        Enemy* enemy = dynamic_cast<Enemy*>(&character);
+        if (!enemy || enemy->isDead()) {
+            return std::nullopt;
+        }
 
-    std::string ChasePlayerBehavior::getName() const {
-        return "chase player";
-    }
-
-    bool ChasePlayerBehavior::makeStep(Character& character) {
         auto world = character.getWorldContext().lock();
-
         if (!world) {
-            return false;
+            return std::nullopt;
         }
 
         auto player = world->getPlayerCharacter().lock();
-
         if (!player) {
-            return false;
+            return std::nullopt;
         }
 
-        Position target = player->getActorLocation();
         Position current = character.getActorLocation();
+        Position target = player->getActorLocation();
+        std::vector<Position> path = world->findPath(current, target);
 
-        int dx = (target.x > current.x) - (target.x < current.x);
-        int dy = (target.y > current.y) - (target.y < current.y);
-
-        if (dx == 0 && dy == 0) {
-            return false;
+        if (path.size() < 2) {
+            return std::nullopt;
         }
 
-        if (character.moveRelative(dx, dy)) {
-            return true;
+        int routeLength = static_cast<int>(path.size()) - 1;
+        if (routeLength > enemy->getAggressionRadius()) {
+            return std::nullopt;
         }
 
-        if (dx != 0 && character.moveRelative(dx, 0)) {
-            return true;
+            return path[1];
         }
 
-        if (dy != 0 && character.moveRelative(0, dy)) {
-            return true;
-        }
-
-        return false;
     }
 
-    std::unique_ptr<IMoveBehavior> ChasePlayerBehavior::clone() const {
-        return std::make_unique<ChasePlayerBehavior>();
+    bool ChasePlayerBehavior::wouldMove(Character& character) const {
+        return findNextPosition(character).has_value();
+    }
+
+    bool ChasePlayerBehavior::makeStep(Character& character) {
+        auto next = findNextPosition(character);
+        if (!next) {
+            return false;
+        }
+
+        Position current = character.getActorLocation();
+        return character.moveRelative(next->x - current.x, next->y - current.y);
     }
 
 }

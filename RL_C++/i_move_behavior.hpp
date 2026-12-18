@@ -1,6 +1,4 @@
-﻿#pragma once
-#include <memory>
-#include <string>
+#pragma once
 
 namespace rl {
 
@@ -10,9 +8,8 @@ namespace rl {
     public:
         virtual ~IMoveBehavior();
 
-        virtual std::string getName() const = 0;
         virtual bool makeStep(Character& character) = 0;
-        virtual std::unique_ptr<IMoveBehavior> clone() const = 0;
+        virtual bool wouldMove(Character& character) const;
     };
 
 }
