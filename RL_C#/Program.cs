@@ -4,8 +4,6 @@ namespace RL;
 
 public static class Program
 {
-    private static readonly string[] MapRelativeParts = { "RL_Data", "maps", "start_room.txt" };
-
     public static void Main(string[] args)
     {
         try
@@ -31,20 +29,20 @@ public static class Program
         RunGame();
     }
 
-    // карта ищется рядом с текущей папкой, а затем вверх от папки exe
+    // карта ищется рядом с exe и текущей папкой, затем выше по дереву
     private static string? ResolveMapPath()
     {
-        string relative = Path.Combine(MapRelativeParts);
-        if (File.Exists(relative)) return relative;
-
-        DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (directory is not null)
+        string[] starts = { AppContext.BaseDirectory, Environment.CurrentDirectory };
+        foreach (string start in starts)
         {
-            string candidate = Path.Combine(directory.FullName, Path.Combine(MapRelativeParts));
-            if (File.Exists(candidate)) return candidate;
+            DirectoryInfo? directory = new DirectoryInfo(start);
+            for (int depth = 0; depth < 6 && directory is not null; depth++)
+            {
+                string candidate = Path.Combine(directory.FullName, "RL_Data", "maps", "start_room.txt");
+                if (File.Exists(candidate)) return candidate;
 
-            directory = directory.Parent;
+                directory = directory.Parent;
+            }
         }
 
         return null;

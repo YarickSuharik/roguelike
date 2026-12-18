@@ -1,13 +1,67 @@
-﻿#include "world.hpp"
+#include "world.hpp"
 #include "actor.hpp"
 #include "camera.hpp"
 #include "player_character.hpp"
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <system_error>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
 
 namespace rl {
+
+    namespace {
+
+        std::filesystem::path executableDirectory() {
+            wchar_t buffer[32768];
+            DWORD length = GetModuleFileNameW(nullptr, buffer, static_cast<DWORD>(std::size(buffer)));
+            if (length == 0 || length == std::size(buffer)) {
+                return {};
+            }
+            return std::filesystem::path(buffer).parent_path();
+        }
+
+        std::filesystem::path findMapFile(const std::string& mapFileName) {
+            const std::filesystem::path relativePath =
+                std::filesystem::path("RL_Data") / "maps" / mapFileName;
+            std::vector<std::filesystem::path> starts;
+
+            std::filesystem::path exeDir = executableDirectory();
+            if (!exeDir.empty()) {
+                starts.push_back(exeDir);
+            }
+
+            std::error_code error;
+            std::filesystem::path current = std::filesystem::current_path(error);
+            if (!error) {
+                starts.push_back(current);
+            }
+
+            for (const std::filesystem::path& start : starts) {
+                std::filesystem::path directory = start;
+                for (int depth = 0; depth < 6 && !directory.empty(); ++depth) {
+                    std::filesystem::path candidate = directory / relativePath;
+                    if (std::filesystem::exists(candidate, error) && !error) {
+                        return candidate;
+                    }
+                    error.clear();
+                    std::filesystem::path parent = directory.parent_path();
+                    if (parent == directory) {
+                        break;
+                    }
+                    directory = parent;
+                }
+            }
+
+            return {};
+        }
+
+    }
 
     World::World()
         : m_mapWidth(0), m_mapHeight(0),
@@ -37,11 +91,17 @@ namespace rl {
     }
 
     bool World::initializeMap(const std::string& mapFileName) {
-        std::string fullPath = "../RL_data/Maps/" + mapFileName;
+        std::filesystem::path fullPath = findMapFile(mapFileName);
+        if (fullPath.empty()) {
+            std::cout << "[World Error] Failed to find map file: " << mapFileName << "\n";
+            clearWorldData();
+            return false;
+        }
+
         std::ifstream file(fullPath);
 
         if (!file.is_open()) {
-            std::cout << "[World Error] Failed to open map file: " << fullPath << "\n";
+            std::cout << "[World Error] Failed to open map file: " << fullPath.string() << "\n";
             clearWorldData();
             return false;
         }
