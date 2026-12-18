@@ -1,6 +1,8 @@
 #include "world.hpp"
 #include "actor.hpp"
 #include "camera.hpp"
+#include "player_character.hpp"
+#include "skeleton.hpp"
 #include <algorithm>
 #include <deque>
 #include <filesystem>
@@ -75,6 +77,7 @@ namespace rl {
         m_mapWidth = 0;
         m_mapHeight = 0;
         m_cameraContext.reset();
+        m_playerCharacter.reset();
     }
 
     void World::registerCamera(const std::weak_ptr<Camera>& camera) {
@@ -88,6 +91,8 @@ namespace rl {
     }
 
     bool World::initializeMap(const std::string& mapFileName) {
+        clearWorldData();
+
         std::filesystem::path fullPath = findMapFile(mapFileName);
         if (fullPath.empty()) {
             std::cout << "[World Error] Failed to find map file: " << mapFileName << "\n";
@@ -149,20 +154,52 @@ namespace rl {
         m_mapHeight = static_cast<int>(parsedLines.size());
         m_mapWidth = maxWidth;
         m_tileMap = std::make_unique<std::string[]>(m_mapWidth * m_mapHeight);
+        std::vector<Position> playerSpawns;
+        std::vector<Position> skeletonSpawns;
 
         for (int y = 0; y < m_mapHeight; ++y) {
             const auto& currentLine = parsedLines[y];
             for (int x = 0; x < m_mapWidth; ++x) {
+                std::string symbol = " ";
+
                 if (x < static_cast<int>(currentLine.size())) {
-                    m_tileMap[y * m_mapWidth + x] = currentLine[x];
+                    symbol = currentLine[x];
+                }
+
+                if (symbol == "@") {
+                    playerSpawns.emplace_back(x, y);
+                    m_tileMap[y * m_mapWidth + x] = " ";
+                }
+                else if (symbol == "E") {
+                    skeletonSpawns.emplace_back(x, y);
+                    m_tileMap[y * m_mapWidth + x] = " ";
                 }
                 else {
-                    m_tileMap[y * m_mapWidth + x] = " ";
+                    m_tileMap[y * m_mapWidth + x] = symbol;
                 }
             }
         }
 
+        for (const Position& position : playerSpawns) {
+            auto player = spawnActor<PlayerCharacter>("Player", position, "@");
+            if (!player.expired()) {
+                m_playerCharacter = player;
+            }
+        }
+
+        for (const Position& position : skeletonSpawns) {
+            spawnActor<Skeleton>("Skeleton", position, "S");
+        }
+
         return true;
+    }
+
+    std::weak_ptr<PlayerCharacter> World::getPlayerCharacter() const {
+        return m_playerCharacter;
+    }
+
+    const std::vector<std::shared_ptr<Actor>>& World::getActors() const {
+        return m_actors;
     }
 
     std::optional<Position> World::findNearestFreePosition(Position startPos) const {

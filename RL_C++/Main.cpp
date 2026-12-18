@@ -3,8 +3,8 @@
 #include <memory>
 #include "world.hpp"
 #include "actor.hpp"
+#include "character.hpp"
 #include "player_character.hpp"
-#include "skeleton.hpp"
 #include "base_controller.hpp"
 #include "camera.hpp"
 #include "position.hpp"
@@ -14,19 +14,18 @@ int main() {
 
     auto gameWorld = std::make_shared<rl::World>();
 
-    if (!gameWorld->initializeMap("start_room.txt")) {
+    if (!gameWorld->initializeMap("[E]-Ruins.txt")) {
         std::cout << "Failed to load map data.\n";
         std::cin.get();
         return 1;
     }
 
-    std::weak_ptr<rl::PlayerCharacter> player =
-        gameWorld->spawnActor<rl::PlayerCharacter>("Hero", rl::Position(5, 4), "@");
-
-    gameWorld->spawnActor<rl::Actor>("Chest", rl::Position(15, 2), "C");
-
-    std::weak_ptr<rl::Skeleton> skeleton =
-        gameWorld->spawnActor<rl::Skeleton>("Skeleton", rl::Position(18, 4), "S");
+    std::weak_ptr<rl::PlayerCharacter> player = gameWorld->getPlayerCharacter();
+    if (player.expired()) {
+        std::cout << "Player spawn point not found in map.\n";
+        std::cin.get();
+        return 1;
+    }
 
     auto gameCamera = std::make_shared<rl::Camera>(rl::Position(0, 0), 41, 31, gameWorld);
     gameCamera->setTrackedActor(player);
@@ -44,9 +43,15 @@ int main() {
             controller->update();
         }
 
-        if (auto skeletonCharacter = skeleton.lock()) {
-            if (auto controller = skeletonCharacter->getController()) {
-                controller->update();
+        for (const auto& actor : gameWorld->getActors()) {
+            if (actor.get() == hero.get()) {
+                continue;
+            }
+
+            if (auto character = dynamic_cast<rl::Character*>(actor.get())) {
+                if (auto controller = character->getController()) {
+                    controller->update();
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ namespace rl {
 
     class Actor;
     class Camera;
+    class PlayerCharacter;
 
     // даёт weak_from_this(): актёры получают слабую ссылку на мир, не становясь его владельцами
     class World : public std::enable_shared_from_this<World> {
@@ -19,6 +20,7 @@ namespace rl {
         int m_mapWidth;
         int m_mapHeight;
         std::weak_ptr<Camera> m_cameraContext;
+        std::weak_ptr<PlayerCharacter> m_playerCharacter;
 
         void clearWorldData();
         std::shared_ptr<Actor> getActorAt(Position pos) const;
@@ -29,6 +31,8 @@ namespace rl {
 
         bool initializeMap(const std::string& mapFileName);
         std::optional<Position> findNearestFreePosition(Position startPos) const;
+        std::weak_ptr<PlayerCharacter> getPlayerCharacter() const;
+        const std::vector<std::shared_ptr<Actor>>& getActors() const;
 
         template <typename T>
         std::weak_ptr<T> spawnActor(const std::string& name, Position startPos, const std::string& symbol) {
