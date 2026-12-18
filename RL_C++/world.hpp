@@ -27,7 +27,7 @@ namespace rl {
 
         void clearWorldData();
         std::shared_ptr<Actor> getActorAt(Position pos) const;
-        void removeDeadEnemies();
+        void removeDeadActors();
 
     public:
         World();

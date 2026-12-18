@@ -15,7 +15,12 @@ namespace rl {
             character->getInventory() + m_inventory;
         }
 
-        return true;
+        m_destroyed = true;
+        return false;
+    }
+
+    bool Chest::isDestroyed() const {
+        return m_destroyed;
     }
 
     Inventory& Chest::getInventory() {

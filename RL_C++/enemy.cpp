@@ -29,7 +29,10 @@ namespace rl {
             return false;
         }
 
-        player->die();
+        if (result == CombatResult::PlayerDefeated) {
+            player->die();
+        }
+
         return true;
     }
 

@@ -7,7 +7,8 @@ namespace rl {
 
     enum class CombatResult {
         EnemyDefeated,
-        PlayerDefeated
+        PlayerDefeated,
+        Escaped
     };
 
     class Combat {

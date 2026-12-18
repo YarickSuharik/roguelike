@@ -14,6 +14,13 @@ namespace rl {
     private:
         std::unique_ptr<BaseController> m_controller;
         Inventory m_inventory;
+        int m_maxHp = 10;
+        float m_hp = 10.0f;
+        int m_hpRegen = 1;
+        int m_damage = 2;
+        int m_armor = 0;
+        int m_actionPoints = 1;
+        int m_escapeChance = 20;
 
     public:
         Character(std::string name, Position startPos, const std::weak_ptr<World>& worldContext, std::string symbol);
@@ -24,6 +31,23 @@ namespace rl {
 
         Inventory& getInventory();
         const Inventory& getInventory() const;
+
+        int getMaxHp() const;
+        float getHp() const;
+        int getHpRegen() const;
+        int getDamage() const;
+        int getArmor() const;
+        int getActionPoints() const;
+        int getEscapeChance() const;
+
+        void setHp(float hp);
+        void setDamage(int damage);
+        void setArmor(int armor);
+        void setActionPoints(int actionPoints);
+        void setEscapeChance(int chance);
+
+        float dealDamage(Character& target);
+        void dealHeal();
 
         bool moveRelative(int dx, int dy);
     };

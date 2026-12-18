@@ -2,6 +2,7 @@
 #include "enemy.hpp"
 #include "menu_marker.hpp"
 #include "player_character.hpp"
+#include "world.hpp"
 #include <Windows.h>
 #include <conio.h>
 #include <cstdlib>
@@ -9,6 +10,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -121,15 +123,26 @@ namespace rl {
             std::system("cls");
         }
 
-        void printScreen(const std::string& art, std::size_t selected) {
+        bool canEscape(PlayerCharacter& player) {
+            static std::mt19937 generator(std::random_device{}());
+            std::uniform_int_distribution<int> distribution(0, 99);
+            return distribution(generator) < player.getEscapeChance();
+        }
+
+        void printScreen(const std::string& art, const Enemy& enemy,
+                         const PlayerCharacter& player, std::size_t selected) {
             clearScreen();
             std::cout << art;
             if (art.empty() || art.back() != '\n') {
                 std::cout << "\n";
             }
             std::cout << "\n\n";
-            std::cout << selectionMarker(selected == 0) << " " << "1 Kill enemy\n";
-            std::cout << selectionMarker(selected == 1) << " " << "2 Die\n";
+            std::cout << "Enemy HP: " << enemy.getHp() << "/" << enemy.getMaxHp()
+                      << "   Player HP: " << player.getHp() << "/" << player.getMaxHp()
+                      << "   AP: " << player.getActionPoints() << "\n\n";
+            std::cout << selectionMarker(selected == 0) << " " << "1 Attack\n";
+            std::cout << selectionMarker(selected == 1) << " " << "2 Escape ("
+                      << player.getEscapeChance() << "%)\n";
             std::cout << "\nUp/Down - select, Enter - confirm\n";
         }
 
@@ -151,7 +164,7 @@ namespace rl {
         FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
 
         while (true) {
-            printScreen(art, selected);
+            printScreen(art, enemy, player, selected);
 
             Key key = readKey();
             if (key == Key::Up) {
@@ -162,12 +175,40 @@ namespace rl {
             }
             else if (key == Key::Enter) {
                 if (selected == 0) {
-                    player.getInventory() + enemy.getInventory();
-                    return CombatResult::EnemyDefeated;
-                }
+                    player.dealDamage(enemy);
 
-                showDeathScreen();
-                return CombatResult::PlayerDefeated;
+                    if (enemy.getHp() <= 0.0f) {
+                        player.getInventory() + enemy.getInventory();
+                        return CombatResult::EnemyDefeated;
+                    }
+
+                    enemy.dealDamage(player);
+                    if (player.getHp() <= 0.0f) {
+                        showDeathScreen();
+                        return CombatResult::PlayerDefeated;
+                    }
+
+                    player.dealHeal();
+                    enemy.dealHeal();
+                }
+                else {
+                    if (canEscape(player)) {
+                        if (auto world = player.getWorldContext().lock()) {
+                            world->refreshCamera();
+                        }
+                        return CombatResult::Escaped;
+                    }
+
+                    player.setActionPoints(0);
+                    enemy.dealDamage(player);
+                    if (player.getHp() <= 0.0f) {
+                        showDeathScreen();
+                        return CombatResult::PlayerDefeated;
+                    }
+
+                    player.dealHeal();
+                    enemy.dealHeal();
+                }
             }
         }
     }

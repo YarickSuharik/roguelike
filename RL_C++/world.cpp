@@ -250,7 +250,7 @@ namespace rl {
                 }
 
                 controller->update();
-                removeDeadEnemies();
+                removeDeadActors();
 
                 if (auto currentPlayer = m_playerCharacter.lock(); !currentPlayer || currentPlayer->isDead()) {
                     return;
@@ -259,6 +259,10 @@ namespace rl {
                 if (m_camera && (!isEnemy || visible)) {
                     m_camera->refresh(*this);
                 }
+            }
+
+            for (const auto& character : m_characters) {
+                character->dealHeal();
             }
         }
     }
@@ -269,7 +273,7 @@ namespace rl {
         }
     }
 
-    void World::removeDeadEnemies() {
+    void World::removeDeadActors() {
         m_characters.erase(
             std::remove_if(m_characters.begin(), m_characters.end(),
                 [](const std::shared_ptr<Character>& character) {
@@ -283,7 +287,12 @@ namespace rl {
             std::remove_if(m_actors.begin(), m_actors.end(),
                 [](const std::shared_ptr<Actor>& actor) {
                     Enemy* enemy = dynamic_cast<Enemy*>(actor.get());
-                    return enemy && enemy->isDead();
+                    if (enemy) {
+                        return enemy->isDead();
+                    }
+
+                    Chest* chest = dynamic_cast<Chest*>(actor.get());
+                    return chest && chest->isDestroyed();
                 }),
             m_actors.end()
         );

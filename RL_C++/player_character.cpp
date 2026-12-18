@@ -8,7 +8,9 @@
 namespace rl {
 
     PlayerCharacter::PlayerCharacter(std::string name, Position startPos, const std::weak_ptr<World>& worldContext, std::string symbol)
-        : Character(std::move(name), startPos, worldContext, std::move(symbol)) {}
+        : Character(std::move(name), startPos, worldContext, std::move(symbol)) {
+        setDamage(4);
+    }
 
     void PlayerCharacter::onSpawned() {
         setController(std::make_unique<PlayerController>());
@@ -27,7 +29,8 @@ namespace rl {
         CombatResult result = Combat::run(*enemy, *this);
         if (result == CombatResult::EnemyDefeated) {
             enemy->kill();
-        } else {
+        }
+        else if (result == CombatResult::PlayerDefeated) {
             die();
         }
 
