@@ -323,7 +323,7 @@ namespace rl {
 
                     bool visible = isEnemy && m_camera && m_camera->isVisible(character->getActorLocation());
 
-                    if (visible) {
+                    if (visible && controller->wouldMove()) {
                         std::this_thread::sleep_for(std::chrono::milliseconds(100));
                     }
 

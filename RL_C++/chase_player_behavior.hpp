@@ -6,6 +6,7 @@ namespace rl {
     class ChasePlayerBehavior : public IMoveBehavior {
     public:
         bool makeStep(Character& character) override;
+        bool wouldMove(Character& character) const override;
     };
 
 }

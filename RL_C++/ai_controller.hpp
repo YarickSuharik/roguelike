@@ -13,6 +13,7 @@ namespace rl {
         AIController();
         virtual ~AIController() noexcept;
 
+        virtual bool wouldMove() const override;
         virtual void makeStep() override;
     };
 

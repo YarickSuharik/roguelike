@@ -9,6 +9,11 @@ namespace rl {
 
     AIController::~AIController() noexcept = default;
 
+    bool AIController::wouldMove() const {
+        auto character = m_possessedCharacter.lock();
+        return character && m_behavior && m_behavior->wouldMove(*character);
+    }
+
     void AIController::makeStep() {
         auto character = m_possessedCharacter.lock();
 

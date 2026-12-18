@@ -11,6 +11,10 @@ namespace rl {
         m_possessedCharacter = character;
     }
 
+    bool BaseController::wouldMove() const {
+        return false;
+    }
+
     void BaseController::update() {
         auto character = m_possessedCharacter.lock();
 

@@ -14,6 +14,7 @@ namespace rl {
         virtual ~BaseController() noexcept;
 
         virtual void possess(const std::weak_ptr<Character>& character);
+        virtual bool wouldMove() const;
 
         void update();
         virtual void makeStep() = 0;
