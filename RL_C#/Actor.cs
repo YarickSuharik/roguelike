@@ -8,7 +8,6 @@ public class Actor
         Symbol = symbol;
         Location = startPosition;
         WorldContext = worldContext;
-        Console.WriteLine($"[Actor] Constructor: {Name}");
     }
 
     public string Name { get; }
@@ -16,25 +15,25 @@ public class Actor
     public Position Location { get; private set; }
     protected World? WorldContext { get; }
 
-    // в C# нет детерминированного деструктора: это финализатор, его вызывает сборщик мусора
-    ~Actor()
-    {
-        Console.WriteLine($"[Actor] Finalizer: {Name} collected.");
-    }
-
     public World? GetWorldContext() => WorldContext;
 
     public virtual void OnSpawned() { }
 
-    public virtual bool OnCollisionEvent() => true;
+    public virtual bool OnCollisionEvent(Actor other) => true;
 
     public bool SetActorLocation(Position newPosition)
     {
-        if (WorldContext is null) return false;
-        if (!WorldContext.CanMoveTo(this, newPosition)) return false;
+        if (WorldContext is null)
+        {
+            return false;
+        }
+
+        if (!WorldContext.CanMoveTo(this, newPosition))
+        {
+            return false;
+        }
 
         Location = newPosition;
-        WorldContext.NotifyCameraRefresh();
         return true;
     }
 
