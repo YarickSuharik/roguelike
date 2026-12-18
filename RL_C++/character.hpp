@@ -56,6 +56,7 @@ namespace rl {
 
         float dealDamage(Character& target);
         void dealHeal();
+        void restoreHp();
 
         void addItemBonuses(const Equipment& equipment);
         void removeItemBonuses(const Equipment& equipment);

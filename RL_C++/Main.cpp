@@ -47,6 +47,7 @@ int main() {
             "@"
         );
         rl::SaveFile::load(*profile);
+        profile->restoreHp();
 
         rl::MainMenuResult result = menu.showMainMenu();
         if (result == rl::MainMenuResult::Exit) {
@@ -79,6 +80,7 @@ int main() {
         }
 
         rl::SaveFile::load(*player);
+        player->restoreHp();
         gameWorld->runGame();
 
         if (gameWorld->wasExtracted()) {

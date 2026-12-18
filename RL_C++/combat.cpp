@@ -219,11 +219,11 @@ namespace rl {
         while (true) {
             player.restoreActionPoints();
             std::vector<const Equipment*> usedItems;
-            std::vector<CombatAction> actions = buildActions(player, usedItems);
             std::size_t selected = 0;
-            bool actionDone = false;
+            bool roundEnded = false;
 
-            while (!actionDone) {
+            while (!roundEnded) {
+                std::vector<CombatAction> actions = buildActions(player, usedItems);
                 printScreen(art, enemy, player, actions, selected);
 
                 Key key = readKey();
@@ -241,7 +241,7 @@ namespace rl {
 
                 if (selected == 0) {
                     player.dealDamage(enemy);
-                    actionDone = true;
+                    roundEnded = true;
                 }
                 else if (selected == 1) {
                     if (canEscape(player)) {
@@ -252,14 +252,23 @@ namespace rl {
                     }
 
                     player.setActionPoints(0);
-                    actionDone = true;
+                    roundEnded = true;
                 }
                 else {
                     const Equipment* item = actions[selected].item;
                     player.setActionPoints(player.getActionPoints() - item->getAbilityActionPoints());
                     usedItems.push_back(item);
                     item->activateAbility(player, enemy);
-                    actionDone = true;
+
+                    if (player.getHp() <= 0.0f) {
+                        showDeathScreen();
+                        return CombatResult::PlayerDefeated;
+                    }
+
+                    if (enemy.getHp() <= 0.0f) {
+                        player.getInventory() + enemy.getInventory();
+                        return CombatResult::EnemyDefeated;
+                    }
                 }
             }
 

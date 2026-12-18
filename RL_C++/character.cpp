@@ -115,6 +115,10 @@ namespace rl {
         setHp(getHp() + static_cast<float>(m_hpRegen));
     }
 
+    void Character::restoreHp() {
+        setHp(static_cast<float>(m_maxHp));
+    }
+
     void Character::addItemBonuses(const Equipment& equipment) {
         m_maxHp = std::max(1, m_maxHp + equipment.getMaxHpBonus());
         m_hpRegen += equipment.getHpRegenBonus();
