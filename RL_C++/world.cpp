@@ -4,6 +4,7 @@
 #include "camera.hpp"
 #include "chest.hpp"
 #include "enemy.hpp"
+#include "extraction.hpp"
 #include "player_character.hpp"
 #include "skeleton.hpp"
 #include <algorithm>
@@ -84,6 +85,7 @@ namespace rl {
         m_mapWidth = 0;
         m_mapHeight = 0;
         m_playerCharacter.reset();
+        m_extracted = false;
         if (m_camera) {
             m_camera->setTrackedActor({});
         }
@@ -159,6 +161,7 @@ namespace rl {
         std::vector<Position> playerSpawns;
         std::vector<Position> skeletonSpawns;
         std::vector<Position> chestSpawns;
+        std::vector<Position> extractionSpawns;
 
         for (int y = 0; y < m_mapHeight; ++y) {
             const auto& currentLine = parsedLines[y];
@@ -181,6 +184,10 @@ namespace rl {
                     chestSpawns.emplace_back(x, y);
                     m_tileMap[y * m_mapWidth + x] = " ";
                 }
+                else if (symbol == "X") {
+                    extractionSpawns.emplace_back(x, y);
+                    m_tileMap[y * m_mapWidth + x] = " ";
+                }
                 else {
                     m_tileMap[y * m_mapWidth + x] = symbol;
                 }
@@ -200,6 +207,10 @@ namespace rl {
 
         for (const Position& position : chestSpawns) {
             spawnActor<Chest>("Chest", position, "C");
+        }
+
+        for (const Position& position : extractionSpawns) {
+            spawnActor<Extraction>("Extraction", position, "X");
         }
 
         if (m_camera) {
@@ -252,6 +263,10 @@ namespace rl {
                 controller->update();
                 removeDeadActors();
 
+                if (m_extracted) {
+                    return;
+                }
+
                 if (auto currentPlayer = m_playerCharacter.lock(); !currentPlayer || currentPlayer->isDead()) {
                     return;
                 }
@@ -271,6 +286,14 @@ namespace rl {
         if (m_camera) {
             m_camera->refresh(*this);
         }
+    }
+
+    void World::requestExtract() {
+        m_extracted = true;
+    }
+
+    bool World::wasExtracted() const {
+        return m_extracted;
     }
 
     void World::removeDeadActors() {

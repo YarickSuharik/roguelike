@@ -235,6 +235,17 @@ namespace rl {
             }
         }
 
+        const char* kindName(ItemKind kind) {
+            switch (kind) {
+            case ItemKind::Artifact: return "Artifact";
+            case ItemKind::Weapon: return "Weapon";
+            case ItemKind::Armor: return "Armor";
+            case ItemKind::Trinket: return "Trinket";
+            case ItemKind::Treasure: return "Treasure";
+            default: return "Item";
+            }
+        }
+
         std::unique_ptr<Item> createRandomItem() {
             const std::vector<ItemTemplate>& templates = itemTemplates();
             if (templates.empty()) {
@@ -266,6 +277,21 @@ namespace rl {
         for (int i = 0; i < count; ++i) {
             inventory.addItem(createRandomItem());
         }
+    }
+
+    std::unique_ptr<Item> createItemByTypeName(const std::string& typeName, const std::string& itemName) {
+        for (const ItemTemplate& item : itemTemplates()) {
+            if (typeName == kindName(item.kind) && itemName == item.name) {
+                return createItem(item);
+            }
+        }
+
+        if (typeName == "Weapon") return std::make_unique<Weapon>(itemName);
+        if (typeName == "Armor") return std::make_unique<Armor>(itemName);
+        if (typeName == "Artifact") return std::make_unique<Artifact>(itemName);
+        if (typeName == "Trinket") return std::make_unique<Trinket>(itemName);
+        if (typeName == "Treasure") return std::make_unique<Treasure>(itemName);
+        return nullptr;
     }
 
 }

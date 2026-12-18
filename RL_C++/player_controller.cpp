@@ -23,7 +23,8 @@ namespace rl {
 
             if (key == 'i' || key == 'I') {
                 if (auto world = character->getWorldContext().lock()) {
-                    InventoryScreen::show(*world, *character);
+                    InventoryScreen::show(*character);
+                    world->refreshCamera();
                 }
                 continue;
             }

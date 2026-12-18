@@ -3,11 +3,10 @@
 namespace rl {
 
     class Character;
-    class World;
 
     class InventoryScreen {
     public:
-        static void show(World& world, Character& character);
+        static void show(Character& character, bool allowEditing = true);
     };
 
 }

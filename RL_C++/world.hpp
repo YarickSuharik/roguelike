@@ -24,6 +24,7 @@ namespace rl {
         int m_mapHeight;
         std::shared_ptr<Camera> m_camera;
         std::weak_ptr<PlayerCharacter> m_playerCharacter;
+        bool m_extracted = false;
 
         void clearWorldData();
         std::shared_ptr<Actor> getActorAt(Position pos) const;
@@ -41,6 +42,8 @@ namespace rl {
         const std::vector<std::shared_ptr<Character>>& getCharacters() const;
         void runGame();
         void refreshCamera();
+        void requestExtract();
+        bool wasExtracted() const;
 
         template <typename T>
         std::weak_ptr<T> spawnActor(const std::string& name, Position startPos, const std::string& symbol) {

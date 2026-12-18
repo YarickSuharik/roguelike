@@ -3,7 +3,6 @@
 #include "inventory.hpp"
 #include "item.hpp"
 #include "menu_marker.hpp"
-#include "world.hpp"
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -55,7 +54,7 @@ namespace rl {
 
     }
 
-    void InventoryScreen::show(World& world, Character& character) {
+    void InventoryScreen::show(Character& character, bool allowEditing) {
         Inventory& inventory = character.getInventory();
         const std::size_t VISIBLE_ITEMS = 10;
         std::size_t selected = 0;
@@ -99,27 +98,32 @@ namespace rl {
 
                 std::size_t end = std::min(items.size(), offset + VISIBLE_ITEMS);
                 for (std::size_t i = offset; i < end; ++i) {
-                    std::cout << selectionMarker(i == selected, character.canEquipItem(i))
+                    std::cout << selectionMarker(i == selected, allowEditing && character.canEquipItem(i))
                               << " " << items[i]->getName() << "\n";
                 }
             }
 
-            std::cout << "\nUp/Down - select, Enter - equip, 1-6 - unequip, Esc - close\n";
+            if (allowEditing) {
+                std::cout << "\nUp/Down - select, Enter - equip, 1-6 - unequip, Esc - close\n";
+            }
+            else {
+                std::cout << "\nUp/Down - select, Esc - close\n";
+            }
 
             Key key = readKey();
             if (key == Key::Escape) {
                 break;
             }
 
-            if (key == Key::One) {
+            if (allowEditing && key == Key::One) {
                 character.unequipWeapon();
                 continue;
             }
-            if (key == Key::Two) {
+            if (allowEditing && key == Key::Two) {
                 character.unequipArmor();
                 continue;
             }
-            if (key == Key::Three || key == Key::Four || key == Key::Five || key == Key::Six) {
+            if (allowEditing && (key == Key::Three || key == Key::Four || key == Key::Five || key == Key::Six)) {
                 int artifactIndex = static_cast<int>(key) - static_cast<int>(Key::Three);
                 character.unequipArtifact(static_cast<std::size_t>(artifactIndex));
                 continue;
@@ -135,12 +139,10 @@ namespace rl {
             else if (key == Key::Down) {
                 selected = (selected + 1) % items.size();
             }
-            else if (key == Key::Enter) {
+            else if (allowEditing && key == Key::Enter) {
                 character.equipItem(selected);
             }
         }
-
-        world.refreshCamera();
     }
 
 }

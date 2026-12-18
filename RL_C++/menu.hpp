@@ -7,6 +7,7 @@ namespace rl {
 
     enum class MainMenuResult {
         BeginRun,
+        CheckStorage,
         Exit
     };
 

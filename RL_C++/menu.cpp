@@ -193,6 +193,9 @@ namespace rl {
             else if (key == Key::Enter && selected == 0) {
                 return MainMenuResult::BeginRun;
             }
+            else if (key == Key::Enter && selected == 1) {
+                return MainMenuResult::CheckStorage;
+            }
         }
     }
 

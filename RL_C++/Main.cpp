@@ -2,7 +2,10 @@
 #include <cwchar>
 #include <iostream>
 #include <memory>
+#include "inventory_screen.hpp"
 #include "menu.hpp"
+#include "player_character.hpp"
+#include "save_file.hpp"
 #include "world.hpp"
 
 namespace {
@@ -37,10 +40,26 @@ int main() {
     rl::Menu menu;
 
     while (true) {
+        auto profile = std::make_shared<rl::PlayerCharacter>(
+            "Hero",
+            rl::Position(0, 0),
+            std::weak_ptr<rl::World>(),
+            "@"
+        );
+        rl::SaveFile::load(*profile);
+
         rl::MainMenuResult result = menu.showMainMenu();
         if (result == rl::MainMenuResult::Exit) {
             break;
         }
+
+        if (result == rl::MainMenuResult::CheckStorage) {
+            rl::InventoryScreen::show(*profile, false);
+            continue;
+        }
+
+        rl::InventoryScreen::show(*profile, true);
+        rl::SaveFile::save(*profile);
 
         std::optional<std::string> mapFileName = menu.showMapSelection();
         if (!mapFileName) {
@@ -54,7 +73,17 @@ int main() {
             continue;
         }
 
+        std::shared_ptr<rl::PlayerCharacter> player = gameWorld->getPlayerCharacter().lock();
+        if (!player) {
+            continue;
+        }
+
+        rl::SaveFile::load(*player);
         gameWorld->runGame();
+
+        if (gameWorld->wasExtracted()) {
+            rl::SaveFile::save(*player);
+        }
     }
 
     return 0;
