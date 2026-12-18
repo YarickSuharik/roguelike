@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "position.hpp"
 #include <memory>
 
@@ -17,17 +17,9 @@ namespace rl {
 
     public:
         Camera(Position startPos, int width, int height, const std::weak_ptr<World>& worldContext);
-        ~Camera();
 
         void refresh();
-        void setCameraLocation(Position newPos);
         void setTrackedActor(const std::weak_ptr<Actor>& actor);
-
-        Position getCameraLocation() const;
-        int getWidth() const;
-        int getHeight() const;
-        std::weak_ptr<World> getWorldContext() const;
-        std::weak_ptr<Actor> getTrackedActor() const;
     };
 
 }

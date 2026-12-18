@@ -1,4 +1,4 @@
-﻿#include "random_walk_behavior.hpp"
+#include "random_walk_behavior.hpp"
 #include "character.hpp"
 #include <algorithm>
 #include <array>
@@ -20,14 +20,6 @@ namespace rl {
         }
     }
 
-    RandomWalkBehavior::RandomWalkBehavior() = default;
-
-    RandomWalkBehavior::~RandomWalkBehavior() = default;
-
-    std::string RandomWalkBehavior::getName() const {
-        return "random walk";
-    }
-
     bool RandomWalkBehavior::makeStep(Character& character) {
         std::array<int, DIRECTION_COUNT> directions{};
         std::iota(directions.begin(), directions.end(), 0);
@@ -40,9 +32,4 @@ namespace rl {
 
         return moved != directions.end();
     }
-
-    std::unique_ptr<IMoveBehavior> RandomWalkBehavior::clone() const {
-        return std::make_unique<RandomWalkBehavior>();
-    }
-
 }

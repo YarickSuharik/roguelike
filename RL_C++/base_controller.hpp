@@ -1,7 +1,5 @@
-﻿#pragma once
-#include <iosfwd>
+#pragma once
 #include <memory>
-#include <string>
 
 namespace rl {
 
@@ -19,15 +17,6 @@ namespace rl {
 
         void update();
         virtual void makeStep() = 0;
-        virtual std::unique_ptr<BaseController> clone() const = 0;
-        virtual std::string describe() const;
-
-        // не виртуальный: вызывается по статическому типу, наследник его только скрывает
-        std::string getTypeName() const;
-
-        std::weak_ptr<Character> getPossessedCharacter() const;
     };
-
-    std::ostream& operator<<(std::ostream& out, const BaseController& controller);
 
 }

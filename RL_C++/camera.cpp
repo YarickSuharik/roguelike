@@ -1,4 +1,4 @@
-﻿#include "camera.hpp"
+#include "camera.hpp"
 #include "world.hpp"
 #include "actor.hpp"
 #include "cell_content.hpp"
@@ -10,8 +10,6 @@ namespace rl {
 
     Camera::Camera(Position startPos, int width, int height, const std::weak_ptr<World>& worldContext)
         : m_position(startPos), m_width(width), m_height(height), m_worldContext(worldContext) {}
-
-    Camera::~Camera() {}
 
     void Camera::refresh() {
         auto world = m_worldContext.lock();
@@ -55,18 +53,8 @@ namespace rl {
         }
     }
 
-    void Camera::setCameraLocation(Position newPos) {
-        m_position = newPos;
-    }
-
     void Camera::setTrackedActor(const std::weak_ptr<Actor>& actor) {
         m_trackedActor = actor;
     }
-
-    Position Camera::getCameraLocation() const { return m_position; }
-    int Camera::getWidth() const { return m_width; }
-    int Camera::getHeight() const { return m_height; }
-    std::weak_ptr<World> Camera::getWorldContext() const { return m_worldContext; }
-    std::weak_ptr<Actor> Camera::getTrackedActor() const { return m_trackedActor; }
 
 }

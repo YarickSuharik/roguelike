@@ -1,18 +1,8 @@
-﻿#include "player_controller.hpp"
+#include "player_controller.hpp"
 #include "character.hpp"
-#include "position.hpp"
 #include <conio.h>
-#include <iostream>
 
 namespace rl {
-
-    PlayerController::PlayerController() : BaseController() {
-        std::cout << "[PlayerController] Constructor\n";
-    }
-
-    PlayerController::~PlayerController() {
-        std::cout << "[PlayerController] Destructor\n";
-    }
 
     void PlayerController::makeStep() {
         auto character = m_possessedCharacter.lock();
@@ -42,14 +32,6 @@ namespace rl {
                 return;
             }
         }
-    }
-
-    std::unique_ptr<BaseController> PlayerController::clone() const {
-        return std::make_unique<PlayerController>();
-    }
-
-    std::string PlayerController::describe() const {
-        return BaseController::describe() + " -> keyboard input";
     }
 
 }
