@@ -70,7 +70,7 @@ namespace rl {
 
     World::World()
         : m_mapWidth(0), m_mapHeight(0),
-          m_camera(std::make_shared<Camera>(Position(0, 0), 82, 21)) {}
+          m_camera(std::make_shared<Camera>(Position(0, 0), 81, 21)) {}
 
     World::~World() {
         clearWorldData();

@@ -1,5 +1,6 @@
 #include "player_controller.hpp"
 #include "character.hpp"
+#include <Windows.h>
 #include <conio.h>
 
 namespace rl {
@@ -8,6 +9,8 @@ namespace rl {
         auto character = m_possessedCharacter.lock();
 
         if (!character) return;
+
+        FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
 
         while (true) {
             int key = _getch();
