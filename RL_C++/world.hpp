@@ -2,6 +2,7 @@
 #include "position.hpp"
 #include "cell_content.hpp"
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,10 +28,16 @@ namespace rl {
         ~World();
 
         bool initializeMap(const std::string& mapFileName);
+        std::optional<Position> findNearestFreePosition(Position startPos) const;
 
         template <typename T>
         std::weak_ptr<T> spawnActor(const std::string& name, Position startPos, const std::string& symbol) {
-            auto actor = std::make_shared<T>(name, startPos, weak_from_this(), symbol);
+            std::optional<Position> freePosition = findNearestFreePosition(startPos);
+            if (!freePosition) {
+                return {};
+            }
+
+            auto actor = std::make_shared<T>(name, *freePosition, weak_from_this(), symbol);
             m_actors.push_back(actor);
             actor->onSpawned();
             return actor;

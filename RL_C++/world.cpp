@@ -2,6 +2,7 @@
 #include "actor.hpp"
 #include "camera.hpp"
 #include <algorithm>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -162,6 +163,65 @@ namespace rl {
         }
 
         return true;
+    }
+
+    std::optional<Position> World::findNearestFreePosition(Position startPos) const {
+        if (m_mapWidth <= 0 || m_mapHeight <= 0) {
+            return std::nullopt;
+        }
+
+        Position start(
+            std::clamp(startPos.x, 0, m_mapWidth - 1),
+            std::clamp(startPos.y, 0, m_mapHeight - 1)
+        );
+
+        auto isFree = [this](Position pos) {
+            CellContent content = getObjectOnPos(pos);
+            return !content.isWall && content.actorPtr.expired();
+        };
+
+        if (isFree(start)) {
+            return start;
+        }
+
+        std::vector<std::vector<bool>> visited(
+            static_cast<std::size_t>(m_mapHeight),
+            std::vector<bool>(static_cast<std::size_t>(m_mapWidth), false)
+        );
+        std::deque<Position> queue;
+        queue.push_back(start);
+        visited[static_cast<std::size_t>(start.y)][static_cast<std::size_t>(start.x)] = true;
+
+        static const Position DIRECTION_OFFSETS[] = {
+            Position(0, -1), Position(1, -1), Position(1, 0), Position(1, 1),
+            Position(0, 1), Position(-1, 1), Position(-1, 0), Position(-1, -1)
+        };
+
+        while (!queue.empty()) {
+            Position current = queue.front();
+            queue.pop_front();
+
+            for (const Position& offset : DIRECTION_OFFSETS) {
+                Position next(current.x + offset.x, current.y + offset.y);
+
+                if (next.x < 0 || next.x >= m_mapWidth || next.y < 0 || next.y >= m_mapHeight) {
+                    continue;
+                }
+
+                if (visited[static_cast<std::size_t>(next.y)][static_cast<std::size_t>(next.x)]) {
+                    continue;
+                }
+
+                if (isFree(next)) {
+                    return next;
+                }
+
+                visited[static_cast<std::size_t>(next.y)][static_cast<std::size_t>(next.x)] = true;
+                queue.push_back(next);
+            }
+        }
+
+        return std::nullopt;
     }
 
     CellContent World::getObjectOnPos(Position pos) const {
