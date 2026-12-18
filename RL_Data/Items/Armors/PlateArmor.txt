@@ -1,0 +1,4 @@
+name=Латный доспех
+damage=-1
+armor=25
+maxHp=5

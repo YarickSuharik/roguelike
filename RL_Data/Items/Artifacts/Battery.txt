@@ -1,0 +1,2 @@
+name=Батарейка
+actionPoints=2

@@ -1,0 +1,3 @@
+name=Бомбочка
+ability=bomb
+abilityAP=2

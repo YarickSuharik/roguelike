@@ -1,0 +1,3 @@
+name=Обноски
+armor=3
+maxHp=2

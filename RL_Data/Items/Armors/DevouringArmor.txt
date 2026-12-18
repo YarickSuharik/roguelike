@@ -1,0 +1,5 @@
+name=Пожираюший доспех
+armor=35
+maxHp=20
+ability=devouringArmor
+abilityAP=1

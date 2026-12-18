@@ -1,0 +1,3 @@
+name=Батон
+damage=2
+hpRegen=1

@@ -1,0 +1,3 @@
+name=Книга заклинаний
+damage=1
+actionPoints=2

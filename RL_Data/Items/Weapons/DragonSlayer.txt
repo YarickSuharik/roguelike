@@ -1,0 +1,5 @@
+name=Dragon-Slayer
+damage=8
+maxHp=-2
+ability=dragonSlayer
+abilityAP=2
