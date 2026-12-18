@@ -1,10 +1,10 @@
 #pragma once
-#include "character.hpp"
+#include "enemy.hpp"
 #include <string>
 
 namespace rl {
 
-    class Skeleton : public Character {
+    class Skeleton : public Enemy {
     public:
         Skeleton(std::string name, Position startPos, const std::weak_ptr<World>& worldContext, std::string symbol);
         virtual ~Skeleton() noexcept = default;

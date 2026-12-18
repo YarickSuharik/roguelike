@@ -18,6 +18,7 @@ namespace rl {
         Camera(Position startPos, int width, int height);
 
         void refresh(const World& world);
+        bool isVisible(Position position) const;
         void setTrackedActor(const std::weak_ptr<Actor>& actor);
     };
 

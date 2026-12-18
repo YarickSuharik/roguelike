@@ -2,14 +2,17 @@
 #include "actor.hpp"
 #include "base_controller.hpp"
 #include "camera.hpp"
+#include "enemy.hpp"
 #include "player_character.hpp"
 #include "skeleton.hpp"
 #include <algorithm>
+#include <chrono>
 #include <deque>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <system_error>
+#include <thread>
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -67,7 +70,7 @@ namespace rl {
 
     World::World()
         : m_mapWidth(0), m_mapHeight(0),
-          m_camera(std::make_shared<Camera>(Position(0, 0), 41, 31)) {}
+          m_camera(std::make_shared<Camera>(Position(0, 0), 82, 21)) {}
 
     World::~World() {
         clearWorldData();
@@ -212,13 +215,23 @@ namespace rl {
     void World::runGame() {
         while (!m_playerCharacter.expired()) {
             for (const auto& character : m_characters) {
-                if (auto controller = character->getController()) {
-                    controller->update();
+                auto controller = character->getController();
+                if (!controller) {
+                    continue;
                 }
-            }
 
-            if (m_camera) {
-                m_camera->refresh(*this);
+                bool isEnemy = dynamic_cast<Enemy*>(character.get()) != nullptr;
+                bool visible = isEnemy && m_camera && m_camera->isVisible(character->getActorLocation());
+
+                if (visible) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+                }
+
+                controller->update();
+
+                if (m_camera && (!isEnemy || visible)) {
+                    m_camera->refresh(*this);
+                }
             }
         }
     }

@@ -60,6 +60,20 @@ namespace rl {
         std::cout << frame;
     }
 
+    bool Camera::isVisible(Position position) const {
+        int startX = m_position.x;
+        int startY = m_position.y;
+
+        if (auto tracked = m_trackedActor.lock()) {
+            Position targetPos = tracked->getActorLocation();
+            startX = targetPos.x - (m_width / 2);
+            startY = targetPos.y - (m_height / 2);
+        }
+
+        return position.x >= startX && position.x < startX + m_width &&
+               position.y >= startY && position.y < startY + m_height;
+    }
+
     void Camera::setTrackedActor(const std::weak_ptr<Actor>& actor) {
         m_trackedActor = actor;
     }
