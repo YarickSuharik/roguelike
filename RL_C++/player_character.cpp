@@ -1,4 +1,6 @@
 #include "player_character.hpp"
+#include "combat.hpp"
+#include "enemy.hpp"
 #include "player_controller.hpp"
 #include <memory>
 #include <utility>
@@ -10,6 +12,34 @@ namespace rl {
 
     void PlayerCharacter::onSpawned() {
         setController(std::make_unique<PlayerController>());
+    }
+
+    bool PlayerCharacter::onCollisionEvent(Actor* other) {
+        if (m_dead) {
+            return true;
+        }
+
+        Enemy* enemy = dynamic_cast<Enemy*>(other);
+        if (!enemy || enemy->isDead()) {
+            return true;
+        }
+
+        CombatResult result = Combat::run(*enemy, *this);
+        if (result == CombatResult::EnemyDefeated) {
+            enemy->kill();
+        } else {
+            die();
+        }
+
+        return true;
+    }
+
+    bool PlayerCharacter::isDead() const {
+        return m_dead;
+    }
+
+    void PlayerCharacter::die() {
+        m_dead = true;
     }
 
 }

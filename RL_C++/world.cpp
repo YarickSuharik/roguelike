@@ -213,7 +213,12 @@ namespace rl {
     }
 
     void World::runGame() {
-        while (!m_playerCharacter.expired()) {
+        while (true) {
+            auto player = m_playerCharacter.lock();
+            if (!player || player->isDead()) {
+                break;
+            }
+
             std::vector<std::shared_ptr<Character>> turnCharacters = m_characters;
 
             for (const auto& character : turnCharacters) {
@@ -236,6 +241,10 @@ namespace rl {
 
                 controller->update();
                 removeDeadEnemies();
+
+                if (auto currentPlayer = m_playerCharacter.lock(); !currentPlayer || currentPlayer->isDead()) {
+                    return;
+                }
 
                 if (m_camera && (!isEnemy || visible)) {
                     m_camera->refresh(*this);
@@ -439,7 +448,7 @@ namespace rl {
         }
 
         if (auto occupant = content.actorPtr.lock()) {
-            if (occupant.get() != movingActor && occupant->onCollisionEvent()) {
+            if (occupant.get() != movingActor && occupant->onCollisionEvent(movingActor)) {
                 return false;
             }
         }

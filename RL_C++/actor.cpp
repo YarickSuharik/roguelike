@@ -11,7 +11,7 @@ namespace rl {
 
     void Actor::onSpawned() {}
 
-    bool Actor::onCollisionEvent() {
+    bool Actor::onCollisionEvent(Actor*) {
         return true;
     }
 

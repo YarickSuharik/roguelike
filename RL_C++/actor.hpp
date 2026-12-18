@@ -19,7 +19,7 @@ namespace rl {
         virtual ~Actor();
 
         virtual void onSpawned();
-        virtual bool onCollisionEvent();
+        virtual bool onCollisionEvent(Actor* other);
 
         bool setActorLocation(Position newPos);
 

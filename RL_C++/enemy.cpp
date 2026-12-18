@@ -1,4 +1,6 @@
 #include "enemy.hpp"
+#include "combat.hpp"
+#include "player_character.hpp"
 #include <utility>
 
 namespace rl {
@@ -8,13 +10,36 @@ namespace rl {
 
     Enemy::~Enemy() noexcept = default;
 
-    bool Enemy::onCollisionEvent() {
-        m_dead = true;
-        return false;
+    bool Enemy::onCollisionEvent(Actor* other) {
+        if (m_dead) {
+            return false;
+        }
+
+        PlayerCharacter* player = dynamic_cast<PlayerCharacter*>(other);
+        if (!player) {
+            return true;
+        }
+
+        CombatResult result = Combat::run(*this, *player);
+        if (result == CombatResult::EnemyDefeated) {
+            m_dead = true;
+            return false;
+        }
+
+        player->die();
+        return true;
+    }
+
+    std::string Enemy::getArtFileName() const {
+        return getActorName() + ".txt";
     }
 
     bool Enemy::isDead() const {
         return m_dead;
+    }
+
+    void Enemy::kill() {
+        m_dead = true;
     }
 
     int Enemy::getAggressionRadius() const {

@@ -13,9 +13,11 @@ namespace rl {
         Enemy(std::string name, Position startPos, const std::weak_ptr<World>& worldContext, std::string symbol);
         virtual ~Enemy() noexcept;
 
-        bool onCollisionEvent() override;
+        bool onCollisionEvent(Actor* other) override;
+        virtual std::string getArtFileName() const;
 
         bool isDead() const;
+        void kill();
         int getAggressionRadius() const;
         void setAggressionRadius(int radius);
     };
